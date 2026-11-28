@@ -449,7 +449,7 @@ static void view_tel_play_stage(uint16_t *pixels, const struct panel *panel, uns
     unsigned custom = memcmp(panel->knob_map[bank], tg_default_knob_map[bank], sizeof panel->knob_map[bank]) != 0;
     view_picnic(pixels, 8, 68, custom ? "USER KNOBS" : panel->user_sound || panel->imported_sound || panel->scene_sound ?
                 (bank ? "MOD KNOBS" : "TONE KNOBS") : tg_bank_names[panel->preset / TG_PADS % TG_PRESET_BANKS], &picnic_M, DIM);
-    if (note) view_note(pixels, VIEW_W - 33, 173, note, 1, CHROME_BLUE);
+    if (note) view_note(pixels, VIEW_W - 33, 168, note, 1, CHROME_BLUE);
     /* Which of the two knob pages the deck shows (KNOB BANK turns it). */
     for (unsigned d = 0; d < 2; d++) view_rect(pixels, 8 + 12 * (int)d, 175, 9, 3, d == panel->knob_bank ? CHROME_BLUE : DIM);
 #ifdef ELITE_DRUMS808

@@ -111,6 +111,19 @@ static void check_play_display(struct panel p)
             int key_changed = memcmp(rest + 147 * VIEW_W, sounding + 147 * VIEW_W,
                                      22 * VIEW_W * sizeof *rest) != 0;
             assert(key_changed == (phrase[i] != 0));
+            if (phrase[i]) {
+                /* Count every glyph pixel, including the bottom row above the knob strip. */
+                uint16_t glyph[16 * VIEW_W] = {0};
+                view_note(glyph, 0, 0, phrase[i], 1, CHROME_BLUE);
+                unsigned expected = 0, visible = 0;
+                for (unsigned y = 0; y < 16; y++)
+                    for (unsigned x = 0; x < 32; x++) {
+                        expected += glyph[y * VIEW_W + x] != 0;
+                        unsigned pixel = (168 + y) * VIEW_W + VIEW_W - 33 + x;
+                        visible += sounding[pixel] != rest[pixel];
+                    }
+                assert(expected && visible == expected);
+            }
         }
     }
     p.sound.clock.state = TG_CLOCK_STOPPED;
