@@ -7,7 +7,7 @@ extra_flags=
 extra_sources=
 if python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["percussion_plan"] is None)' "$build_dir/build.json"; then
     extra_flags=-DELITE_PERCUSSION_727
-    extra_sources=drums/layer727.c
+    extra_sources="drums/layer727.c conductor/launch.c synth/clock101.c"
 fi
 cc -std=c11 -Os -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all \
     -I"$build_dir" -Isynth -Ivendor/bb -Ivendor/bb/x0x -DBASS303_CTRL=1 \

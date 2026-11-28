@@ -133,6 +133,63 @@ static void check_play_display(struct panel p)
 }
 
 #ifdef ELITE_PERCUSSION_727
+/* Drive the panel into the conductor, rendering through a whole bar and its next downbeat.
+ * The outgoing stock rhythm strikes every step. HANAN WHITE opens with a bombo. */
+enum { LAYER_DISABLED, LAYER_MUTED, LAYER_PLAYING };
+static void check_layer_downbeat(struct panel p, unsigned usb, unsigned outgoing)
+{
+    const uint8_t packed[] = {196, 0, 0, 2}, hanan[] = {150, 140, 132};
+    const percussion_clip clips[P727_SOUNDS] = {
+        [P727_BONGO_HIGH] = {0, 3}, [P727_BOMBO] = {0, 3},
+    };
+    const percussion_bank bank = {.packed727 = packed, .hanan = hanan, .clips = clips};
+    conductor_launch launch;
+    conductor_init(&launch);
+    assert(conductor_set_percussion_kit(&launch, &bank, P727_STOCK));
+    p.layer_available = p.drums_b_initialized = 1;
+    p.drums_b.enabled = outgoing != LAYER_DISABLED;
+    p.drums_b.muted = outgoing == LAYER_MUTED;
+    p.drums_b.pattern.hits[0] = 0xffff;
+    p.sound.running = !usb;
+    if (usb) p.sound.clock = (tg_clock_snapshot){.source = TG_CLOCK_USB, .state = TG_CLOCK_RUNNING,
+                                                .epoch = 1, .phase = 1};
+    conductor_patterns req = {.publication = 1, .drum_init = 2, .drums_b = p.drums_b};
+    for (unsigned step = 0; step <= DRUM_STEPS; step++) {
+        if (usb) p.sound.clock.steps++;
+        if (step == 1) {
+            tap_bt(&p);
+            tap_pad(&p, PICK_BAND);
+            deltas[3] = 1;
+            read_controls(&p, TG_STEPS);
+            assert(p.band_layer == 1 && layer_on(&p));
+            req.drums_b = p.drums_b;
+            req.publication++;
+            struct panel canceled = p;
+            conductor_patterns canceled_req = req;
+            assert(conductor_cancel_pending(&canceled, &canceled_req, &launch.active, &p.sound)
+                   == (1u << MIX_808_B));
+            assert(canceled.drums_b.enabled == (outgoing != LAYER_DISABLED));
+            assert(canceled.drums_b.muted == (outgoing == LAYER_MUTED));
+            assert(!canceled_req.drums_b.rhythm_entry && !canceled.drums_b.rhythm_entry);
+        }
+        unsigned period = (TG_RATE * 15u + p.sound.tempo / 2u) / p.sound.tempo;
+        unsigned frames = step == DRUM_STEPS ? 64u : period;
+        for (unsigned offset = 0; offset < frames; offset += 64u) {
+            int32_t bass[128] = {0}, drums[128] = {0}, layer[128] = {0};
+            unsigned count = frames - offset < 64u ? frames - offset : 64u;
+            assert(!conductor_mix(&launch, bass, drums, layer, count, &p.sound,
+                                  offset ? period - offset : 0, &req));
+            if (step < DRUM_STEPS && outgoing != LAYER_PLAYING) {
+                for (unsigned i = 0; i < count * 2u; i++) assert(layer[i] == 0);
+            } else if (!offset) {
+                unsigned expected = step == DRUM_STEPS ? P727_BOMBO : P727_BONGO_HIGH;
+                assert(layer[0] > 0 && launch.drums_b.percussion.voice[0].sound == expected);
+            }
+        }
+    }
+    assert(launch.active.drums_b.cue == req.drums_b.cue);
+}
+
 static void check_layer_selection(struct panel p, unsigned usb)
 {
     p.layer_available = 1;
@@ -186,6 +243,10 @@ int main(int argc, char **argv)
 #ifdef ELITE_PERCUSSION_727
     check_layer_selection(p, 0);
     check_layer_selection(p, 1);
+    for (unsigned usb = 0; usb <= 1; usb++)
+        for (unsigned outgoing = LAYER_DISABLED; outgoing <= LAYER_PLAYING; outgoing++)
+            check_layer_downbeat(p, usb, outgoing);
+    puts("PASS: silent 727 part enters on the selected downbeat on internal and USB clocks");
 #endif
     p.pad_light = 127;
     p.sound.running = 1;

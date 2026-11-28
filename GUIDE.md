@@ -28,7 +28,7 @@ Telegram opens at power-on. From a playing page tap **BT** to see the parts. Tap
 
 Tap BT again to dismiss the picker. Within a PATCH library shelf, BT first returns to the page that opened the shelf. Holding BT still opens assignments.
 
-On Elite, look at the fourth row on Band. When it reads **OFF**, turn **K4** one click clockwise to bring in the first 727 rhythm. Each further click selects the next rhythm. Turn back past the first rhythm to switch the layer off.
+On Elite, look at the fourth row on Band. When it reads **OFF**, turn **K4** one click clockwise to bring in the first 727 rhythm. During playback it comes in on the next bar. Each further click selects the next rhythm. Turn back past the first rhythm to switch the layer off immediately.
 
 To mix the 727, tap **BT**, then **pad 5**. K1–K6 mix the percussion groups and K8 sets the whole layer level. Tap a rhythm pad or turn **K7** to choose a rhythm. Tap **BT**, then **pad 4** to see that rhythm on Band.
 

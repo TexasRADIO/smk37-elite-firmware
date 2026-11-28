@@ -518,6 +518,7 @@ static void conductor_replace_pattern(struct panel *panel, unsigned lane, unsign
     case MIX_808_B:
         panel->drums_b.pattern = *(const drum_pattern *)pattern;
 #ifdef ELITE_PERCUSSION_727
+        panel->drums_b.rhythm_entry = 0;
         layer_identify_pattern(panel);
 #endif
         panel->drums_b_initialized = 1;
@@ -618,6 +619,9 @@ static void conductor_toggle_pattern(struct panel *panel, unsigned lane)
         if (!panel->drums_b_initialized) conductor_cue_pattern(panel, MIX_808_B, 0);
         panel->drums_b.muted = panel->drums_b.enabled && !panel->drums_b.muted;
         panel->drums_b.enabled = 1;
+#ifdef ELITE_PERCUSSION_727
+        panel->drums_b.rhythm_entry = 0; /* A manual mixer action takes effect immediately. */
+#endif
         if (panel->drums_b.muted) clear_drum_rolls(panel, DRUM_LATCH_B);
         break;
     }
@@ -891,6 +895,11 @@ static unsigned conductor_cancel_pending(struct panel *panel, conductor_patterns
         panel->drums_b.cue = request->drums_b.cue = active->drums_b.cue;
 #ifdef ELITE_PERCUSSION_727
         panel->drums_b.percussion_kit = request->drums_b.percussion_kit = active->drums_b.percussion_kit;
+        if (request->drums_b.rhythm_entry) {
+            request->drums_b.enabled = active->drums_b.enabled;
+            request->drums_b.muted = active->drums_b.muted;
+        }
+        panel->drums_b.rhythm_entry = request->drums_b.rhythm_entry = 0;
         layer_identify_pattern(panel);
 #endif
         request->drum_init = (request->drum_init & ~2u) | (active->drum_init & 2u);
@@ -1546,6 +1555,7 @@ static void conductor_drum_preset_pad(struct panel *panel, unsigned pad)
 static void conductor_cue_layer_rhythm(struct panel *panel, const drum_pattern *pattern)
 {
     conductor_load_drum_pattern(panel, MIX_808_B, pattern);
+    panel->drums_b.rhythm_entry = 1;
     panel->drums_b.enabled = 1; /* Choosing a 727 rhythm arms even a previously disabled part. */
     panel->drums_b.percussion_kit = P727_LATIN + 1u;
 }
@@ -2159,6 +2169,7 @@ static void band_layer_turn(struct panel *panel, int delta)
         }
     } else {
         panel->drums_b.muted = 1;
+        panel->drums_b.rhythm_entry = 0;
     }
     conductor_changed(panel);
 }
