@@ -1205,19 +1205,14 @@ static uint8_t home_armed;
 #ifdef ELITE_DRUMS808
 static int library_back(struct panel *panel);
 
-/* A plain BT tap returns to the caller of a Telegram editor. */
+/* BT opens the same picker from every instrument. A second tap dismisses it. */
 static unsigned bt_destination(const struct panel *panel, unsigned globe)
 {
     if (panel->page == PAGE_INSTRUMENTS || panel->page == PAGE_ASSIGN)
         return panel->instruments_return;
-    if (ELITE_DRUM_PARTS != 1) return PAGE_INSTRUMENTS;
-    if (panel->page == PAGE_CONDUCTOR) return globe ? PAGE_INSTRUMENTS : HOME_PAGE;
-    if (globe || panel->from_band) return PAGE_CONDUCTOR;
-    switch (panel->page) {
-    case PAGE_STEPS: case PAGE_MANUAL: case PAGE_FILTER_ENV:
-    case PAGE_FX: case PAGE_ARP: case PAGE_GLOBAL: return HOME_PAGE;
-    default: return PAGE_CONDUCTOR;
-    }
+    if (globe && ELITE_DRUM_PARTS == 1 && panel->page != PAGE_CONDUCTOR)
+        return PAGE_CONDUCTOR;
+    return PAGE_INSTRUMENTS;
 }
 #endif
 
@@ -2603,10 +2598,30 @@ static unsigned instrument_of_page(unsigned page, const struct panel *panel)
     }
 }
 
+static unsigned picker_rows(const struct panel *panel)
+{
+#if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
+    return PICK_COUNT + (panel->layer_available != 0);
+#else
+    (void)panel;
+    return PICK_COUNT;
+#endif
+}
+
+static unsigned picker_current(const struct panel *panel)
+{
+#if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
+    if (panel->instruments_return == PAGE_DRUM_PRESETS && panel->rhythm_source == RHYTHM_LAYER)
+        return PICK_COUNT;
+#endif
+    return instrument_of_page(panel->instruments_return, panel);
+}
+
 static void pick_instrument(struct panel *panel, unsigned pick, uint32_t frames)
 {
-#if defined(ELITE_PERCUSSION_727)
-    if (ELITE_DRUM_PARTS == 1 && pick == PICK_COUNT && panel->layer_available) {
+    if (pick >= picker_rows(panel)) return;
+#if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
+    if (pick == PICK_COUNT) {
         open_rhythms(panel, RHYTHM_LAYER); /* pad 5: the 727 page */
         return;
     }

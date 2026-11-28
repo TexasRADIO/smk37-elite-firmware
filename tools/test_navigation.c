@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#define ELITE_PANEL_EXACT_LIGHTS 1 /* settled pad colours; pad_flare is tested on its own */
+#include "telegram101.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+/* Model only the inputs consumed by the actual board panel source. */
+enum {
+    SMK_BTN_KNOB_BANK, SMK_BTN_FADER_BANK, SMK_BTN_LEFT, SMK_BTN_RIGHT,
+    FM1_BTN_OCT_DOWN, FM1_BTN_OCT_UP,
+};
+static struct {
+    uint64_t keys;
+    uint32_t buttons, frames;
+    uint16_t wheel[2], pedal;
+    uint8_t fader[4], key_vel[TG_KEYS];
+} fm1_in;
+static uint32_t edges;
+static int deltas[8];
+static int32_t pad_event = -1;
+static uint16_t smk_pad_own;
+static uint32_t fm1_input_edges(unsigned unused)
+{
+    (void)unused;
+    uint32_t e = edges;
+    edges = 0;
+    return e;
+}
+static int fm1_enc_take(unsigned k)
+{
+    int d = deltas[k];
+    deltas[k] = 0;
+    return d;
+}
+static int32_t smk_pad_take(void)
+{
+    int32_t event = pad_event;
+    if (event >= 0 && ((unsigned)event >> 8) < TG_PADS) {
+        unsigned bit = 1u << ((unsigned)event >> 8);
+        if (event & 127) smk_pad_own |= bit;
+        else smk_pad_own &= ~bit;
+    }
+    pad_event = -1;
+    return event;
+}
+static uint32_t fm1_icfg(void) { return 0; }
+static void fm1_irq_off(void) {}
+static void fm1_icfg_set(uint32_t config) { (void)config; }
+
+#define KNOB_SPEED_DEFAULT 0
+#include "../board/panel101.inc"
+#include "../board/pad_feedback.inc"
+#include "font.inc"
+#include "../board/instrument_view.inc"
+
+static void tap_bt(struct panel *p)
+{
+    fm1_in.buttons = edges = 1u << BTN_ASSIGN;
+    read_controls(p, TG_STEPS);
+    fm1_in.buttons = 0;
+    read_controls(p, TG_STEPS);
+}
+
+static void tap_pad(struct panel *p, unsigned pad)
+{
+    pad_event = (int32_t)((pad << 8) | 100);
+    read_controls(p, TG_STEPS);
+    pad_event = (int32_t)(pad << 8);
+    read_controls(p, TG_STEPS);
+}
+
+static void snapshot(struct panel *p, const char *path)
+{
+    fm1_in.frames += KEY_FOCUS_NOTICE_FRAMES + CONTROL_FOCUS_FRAMES;
+    read_controls(p, TG_STEPS);
+    static uint16_t pixels[VIEW_W * VIEW_H];
+    draw_instrument(pixels, p, 0, 0, 0, 0, 0);
+    FILE *file = fopen(path, "wb");
+    assert(file);
+    fprintf(file, "P6\n%d %d\n255\n", VIEW_W, VIEW_H);
+    for (unsigned i = 0; i < VIEW_W * VIEW_H; i++) {
+        unsigned v = pixels[i];
+        fputc((v >> 11) * 255 / 31, file);
+        fputc(((v >> 5) & 63) * 255 / 63, file);
+        fputc((v & 31) * 255 / 31, file);
+    }
+    assert(!fclose(file));
+}
+
+int main(int argc, char **argv)
+{
+    struct panel p = {.sound = {.tempo = 118, .master = 64}};
+    init_map(&p);
+    select_preset(&p, 0);
+    assert(p.page == PAGE_TONE);
+    p.pad_light = 127;
+    p.sound.running = 1;
+    tap_bt(&p);
+    assert(p.page == PAGE_INSTRUMENTS && picker_rows(&p) == 4);
+    for (unsigned pad = 4; pad < TG_PADS; pad++) {
+        assert(!pad_color(&p, pad, 0));
+        tap_pad(&p, pad);
+        assert(p.page == PAGE_INSTRUMENTS);
+    }
+    tap_bt(&p);
+    assert(p.page == PAGE_TONE);
+#ifdef ELITE_PERCUSSION_727
+    p.layer_available = 1;
+#endif
+    const unsigned pages[] = {PAGE_TONE, PAGE_DILLO, PAGE_DRUMS, PAGE_CONDUCTOR, PAGE_DRUM_PRESETS};
+    unsigned count = picker_rows(&p);
+    for (unsigned from = 0; from < count; from++) {
+        for (unsigned to = 0; to < count; to++) {
+            tap_bt(&p);
+            tap_pad(&p, from);
+            assert(p.page == pages[from]);
+            tap_bt(&p);
+            assert(p.page == PAGE_INSTRUMENTS && picker_current(&p) == from);
+            assert(pad_color(&p, to, 0));
+            if (argc == 4 && from == 0 && to == 0) snapshot(&p, argv[1]);
+            tap_pad(&p, to);
+            assert(p.page == pages[to] && p.sound.running);
+            if (to == 4) assert(p.rhythm_source == RHYTHM_LAYER);
+            if (argc == 4 && from == 0 && to == 3) snapshot(&p, argv[2]);
+            if (argc == 4 && from == 0 && to == 4) snapshot(&p, argv[3]);
+        }
+    }
+    tap_bt(&p);
+    tap_pad(&p, PICK_BAND);
+    fm1_in.buttons = edges = 1u << BTN_PATCH;
+    read_controls(&p, TG_STEPS);
+    fm1_in.buttons = 0;
+    read_controls(&p, TG_STEPS);
+    assert(library_active(&p));
+    tap_bt(&p);
+    assert(p.page == PAGE_CONDUCTOR && !library_active(&p));
+    fm1_in.buttons = edges = 1u << BTN_ASSIGN;
+    read_controls(&p, TG_STEPS);
+    fm1_in.frames += HOME_HOLD_FRAMES;
+    read_controls(&p, TG_STEPS);
+    assert(p.page == PAGE_ASSIGN);
+    fm1_in.buttons = 0;
+    read_controls(&p, TG_STEPS);
+    tap_bt(&p);
+    assert(p.page == PAGE_CONDUCTOR);
+    puts("PASS: playing-page navigation, transport, picker lights, unavailable pads and cancel");
+}

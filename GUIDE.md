@@ -1,6 +1,6 @@
 # BB–37 Telegram 101
 
-Build 852 · Player guide
+Instrument navigation candidate · Player guide
 
 Telegram 101 puts a 101 lead, Dillo acid bass and an 808 drum machine on the M-VAVE SMK-37 Elite, SMK-37 Pro and MKE-P37.
 
@@ -13,6 +13,22 @@ Back up your work. Connect one powered instrument directly with a USB data cable
 ## Play your first sound
 
 On Telegram Home, play a key. On the first knob page, turn K7 (SOUND) to step through sounds or K8 (BANK) to move between banks. If you have assigned those knobs yourself, your assignments take priority. Use the pads to select sounds within a bank.
+
+## Switch instruments
+
+Telegram opens at power-on. From a playing page tap **BT** to see the parts. Tap a lit pad in the top row, counting from the left.
+
+| Pad | Opens |
+| --- | --- |
+| 1 | Telegram 101 |
+| 2 | Dillo 303 |
+| 3 | 808 drum editor |
+| 4 | Band |
+| 5 | 727 percussion, on an Elite with its kit loaded |
+
+Tap BT again to dismiss the picker. Within a PATCH library shelf, BT first returns to the page that opened the shelf. Holding BT still opens assignments.
+
+Band shows a fourth row for the Elite percussion layer. Turn **K4** to choose a rhythm. To adjust the levels, tap **BT**, then **pad 5**. On that page K1–K6 mix the percussion groups, K7 selects the rhythm and K8 sets the whole layer level.
 
 ## Shape a sound
 
