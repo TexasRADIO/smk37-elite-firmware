@@ -132,6 +132,50 @@ static void check_play_display(struct panel p)
                   VIEW_TEL_PLOT_H * VIEW_W * sizeof *rest));
 }
 
+#ifdef ELITE_PERCUSSION_727
+static void check_layer_selection(struct panel p, unsigned usb)
+{
+    p.layer_available = 1;
+    p.sound.running = !usb;
+    p.sound.clock.source = usb ? TG_CLOCK_USB : TG_CLOCK_INTERNAL;
+    p.sound.clock.state = usb ? TG_CLOCK_RUNNING : TG_CLOCK_STOPPED;
+    p.drums_b_initialized = 1; /* A saved setup can retain a pattern with this part disabled. */
+    p.drums_b.enabled = 0;
+    p.layer_mix[0] = 51;
+    p.layer_mix[7] = 87;
+    p.drums_pattern = drum_demo;
+    tap_bt(&p);
+    tap_pad(&p, PICK_BAND);
+    assert(p.page == PAGE_CONDUCTOR && !strcmp(layer_name(&p), "OFF"));
+    deltas[3] = 1;
+    read_controls(&p, TG_STEPS);
+    assert(layer_on(&p) && p.band_layer == 1);
+    tap_bt(&p);
+    tap_pad(&p, PICK_COUNT);
+    assert(p.rhythm_source == RHYTHM_LAYER && rhythm_selected(&p) == 1);
+    for (unsigned rhythm = 2; rhythm <= LAYER_RHYTHM_COUNT; rhythm++) {
+        deltas[6] = 1;
+        read_controls(&p, TG_STEPS);
+        assert(rhythm_selected(&p) == rhythm && p.band_layer == rhythm);
+    }
+    p.drums_b.muted = 1;
+    deltas[6] = 1;
+    read_controls(&p, TG_STEPS);
+    assert(layer_on(&p) && rhythm_selected(&p) == 1);
+    deltas[6] = -1;
+    read_controls(&p, TG_STEPS);
+    assert(!layer_on(&p) && !p.band_layer);
+    p.drums_b.enabled = 0;
+    tap_pad(&p, 2);
+    assert(layer_on(&p) && rhythm_selected(&p) == 3);
+    tap_bt(&p);
+    tap_pad(&p, PICK_BAND);
+    assert(!strcmp(layer_name(&p), layer_rhythm_names[2]));
+    assert(p.layer_mix[0] == 51 && p.layer_mix[7] == 87 && conductor_running(&p));
+    assert(!memcmp(&p.drums_pattern, &drum_demo, sizeof drum_demo));
+}
+#endif
+
 int main(int argc, char **argv)
 {
     struct panel p = {.sound = {.tempo = 118, .master = 64}};
@@ -139,6 +183,10 @@ int main(int argc, char **argv)
     select_preset(&p, 0);
     assert(p.page == PAGE_TONE);
     check_play_display(p);
+#ifdef ELITE_PERCUSSION_727
+    check_layer_selection(p, 0);
+    check_layer_selection(p, 1);
+#endif
     p.pad_light = 127;
     p.sound.running = 1;
     tap_bt(&p);

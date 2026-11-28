@@ -1546,6 +1546,7 @@ static void conductor_drum_preset_pad(struct panel *panel, unsigned pad)
 static void conductor_cue_layer_rhythm(struct panel *panel, const drum_pattern *pattern)
 {
     conductor_load_drum_pattern(panel, MIX_808_B, pattern);
+    panel->drums_b.enabled = 1; /* Choosing a 727 rhythm arms even a previously disabled part. */
     panel->drums_b.percussion_kit = P727_LATIN + 1u;
 }
 #endif
@@ -2141,8 +2142,10 @@ static const char *layer_name(const struct panel *panel)
 static void band_layer_turn(struct panel *panel, int delta)
 {
     if (!panel->layer_available) return;
-    int next = bounded((int)panel->band_layer + (delta > 0 ? 1 : -1), 0, LAYER_RHYTHM_COUNT);
-    if (next == panel->band_layer && (next || !layer_on(panel))) return;
+    unsigned playing = layer_on(panel);
+    int current = playing ? panel->band_layer : 0;
+    int next = bounded(current + (delta > 0 ? 1 : -1), 0, LAYER_RHYTHM_COUNT);
+    if (next == current && (next || !playing)) return;
     panel->band_layer = (uint8_t)next;
     panel->layer_combo = 0;
     panel->layer_last_pad = DRUM_PRESET_PAGE;
