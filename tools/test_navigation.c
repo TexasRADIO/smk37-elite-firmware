@@ -52,6 +52,9 @@ static void fm1_icfg_set(uint32_t config) { (void)config; }
 #include "../board/panel101.inc"
 #include "../board/pad_feedback.inc"
 #include "font.inc"
+#include "scope101.h"
+static tg_scope test_scope;
+#define TG_SCOPE_LIVE (&test_scope)
 #include "../board/instrument_view.inc"
 
 static void tap_bt(struct panel *p)
@@ -88,12 +91,41 @@ static void snapshot(struct panel *p, const char *path)
     assert(!fclose(file));
 }
 
+static void check_play_display(struct panel p)
+{
+    static uint16_t rest[VIEW_W * VIEW_H], sounding[VIEW_W * VIEW_H];
+    for (unsigned i = 0; i < TG_SCOPE_RING; i++)
+        test_scope.ring[i] = i % 64 < 32 ? -10000 : 10000;
+    select_preset(&p, 71);
+    const unsigned phrase[] = {60, 64, 0, 67, 0};
+    for (unsigned usb = 0; usb <= 1; usb++) {
+        p.sound.running = !usb;
+        p.sound.clock.source = usb ? TG_CLOCK_USB : TG_CLOCK_INTERNAL;
+        p.sound.clock.state = usb ? TG_CLOCK_RUNNING : TG_CLOCK_STOPPED;
+        draw_instrument(rest, &p, 0, 0, 0, 0, 0);
+        for (unsigned i = 0; i < sizeof phrase / sizeof phrase[0]; i++) {
+            draw_instrument(sounding, &p, i, phrase[i], 0, 0, i % 4);
+            /* Sound, bank and plot stay put up to the first keybed row. */
+            assert(!memcmp(rest + 19 * VIEW_W, sounding + 19 * VIEW_W,
+                           (147 - 19) * VIEW_W * sizeof *rest));
+            int key_changed = memcmp(rest + 147 * VIEW_W, sounding + 147 * VIEW_W,
+                                     22 * VIEW_W * sizeof *rest) != 0;
+            assert(key_changed == (phrase[i] != 0));
+        }
+    }
+    p.sound.clock.state = TG_CLOCK_STOPPED;
+    draw_instrument(sounding, &p, 0, 60, 0, 0, 0);
+    assert(memcmp(rest + VIEW_TEL_PLOT_Y * VIEW_W, sounding + VIEW_TEL_PLOT_Y * VIEW_W,
+                  VIEW_TEL_PLOT_H * VIEW_W * sizeof *rest));
+}
+
 int main(int argc, char **argv)
 {
     struct panel p = {.sound = {.tempo = 118, .master = 64}};
     init_map(&p);
     select_preset(&p, 0);
     assert(p.page == PAGE_TONE);
+    check_play_display(p);
     p.pad_light = 127;
     p.sound.running = 1;
     tap_bt(&p);
