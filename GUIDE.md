@@ -1,6 +1,6 @@
 # BB–37 Telegram 101
 
-Build 858 candidate · Player guide · hardware qualification pending
+Build 859 candidate · Player guide · hardware qualification pending
 
 Telegram 101 puts a 101 lead, Dillo acid bass and an 808 drum machine on the M-VAVE SMK-37 Elite, SMK-37 Pro and MKE-P37.
 

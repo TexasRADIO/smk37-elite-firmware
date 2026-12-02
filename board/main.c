@@ -99,9 +99,12 @@ static unsigned elite_midi_out_panel(uint32_t packet)
 {
     uint32_t icfg = fm1_icfg();
     fm1_irq_off();
+    uint8_t bytes[3];
+    unsigned length = tg_trs_packet_bytes(packet, bytes);
     unsigned available = (!(midi_route & TG_MIDI_ROUTE_USB) || !usb.config || mo_w - mo_r < MQ) &&
         (!(midi_route & TG_MIDI_ROUTE_TRS) ||
-         (trs_ready && !trs_out.quiet && (uint16_t)(trs_out.w - trs_out.r) + 3u <= TG_TRS_RING));
+         (length && trs_ready && !trs_out.quiet &&
+          (uint16_t)(trs_out.w - trs_out.r) + length <= TG_TRS_RING));
     if (available) elite_midi_out_isr(packet);
     fm1_icfg_set(icfg);
     return available;
@@ -1479,6 +1482,7 @@ static void main_loop(void)
         motion_clock(&next, conductor_running(&next) && drums_head < 16u ? drums_head : 16u, fm1_in.frames);
 #endif
         live_strikes += (uint8_t)(next.sound.live_trigger - requested.live_trigger);
+        unsigned route_ready = 1;
         {
             unsigned route = next.midi_tx;                 /* GLOBAL > MIDI OUT: OFF, USB, TRS, BOTH */
             if ((route & TG_MIDI_ROUTE_TRS) && !trs_ready) {
@@ -1493,11 +1497,17 @@ static void main_loop(void)
             unsigned want = route ? route : midi_route;
             if (want != midi_route && midi_sent_channels) {
                 for (unsigned ch = 0; ch < MIDI_CHANNELS; ch++)
-                    if (midi_sent_channels & (1u << ch)) elite_midi_out(0x0bu | (0xb0u | ch) << 8 | 123u << 16);
-                memset(midi_sent, 0, sizeof midi_sent);
-                midi_sent_channels = 0;
+                    if ((midi_sent_channels & (1u << ch)) &&
+                        !elite_midi_out_panel(0x0bu | (0xb0u | ch) << 8 | 123u << 16)) {
+                        route_ready = 0;
+                        break;
+                    }
+                if (route_ready) {
+                    memset(midi_sent, 0, sizeof midi_sent);
+                    midi_sent_channels = 0;
+                }
             }
-            midi_route = (uint8_t)want;
+            if (route_ready) midi_route = (uint8_t)want;
             clock_out_on = next.clock_out;
             perform_fx_on = next.perform_fx;
             perform_filters_on = next.perform_filters;
@@ -1510,7 +1520,7 @@ static void main_loop(void)
 #endif
         }
         midi_send_sideman(&next);
-        midi_send_panel(&next);
+        if (route_ready) midi_send_panel(&next);
         bench_tick(&next);
 #ifdef ELITE_PERCUSSION_727
         if (!editor_message(&next) && !pool_message(&next) && !bench_message(&next))

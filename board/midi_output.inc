@@ -17,9 +17,9 @@ static void midi_send_panel(const struct panel *panel)
     }
     if (!(usb_up || trs) || updating || usb.ota_req || usb.uboot_req) return;
     if (panel->band_pc_seq != midi_pc_seen) {
-        midi_pc_seen = panel->band_pc_seq;
-        if (panel->midi_tx)
-            elite_midi_out(0x0cu | (0xc0u | panel->midi_channel) << 8 | (uint32_t)(panel->band_pc & 0x7fu) << 16);
+        if (!panel->midi_tx || elite_midi_out_panel(0x0cu | (0xc0u | panel->midi_channel) << 8 |
+                                                    (uint32_t)(panel->band_pc & 0x7fu) << 16))
+            midi_pc_seen = panel->band_pc_seq;
     }
     uint64_t keys = panel->midi_tx && !panel->record && panel->page != PAGE_ASSIGN ? keyboard.down : 0;
     uint16_t pads_down = panel->midi_tx ? panel->pads_down : 0;

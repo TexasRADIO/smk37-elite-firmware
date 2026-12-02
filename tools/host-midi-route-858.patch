@@ -1,11 +1,12 @@
 --- a/synth/test_midi101.c
 +++ b/synth/test_midi101.c
-@@ -17,10 +17,24 @@
+@@ -17,10 +17,27 @@
  }
  static uint8_t midi_route = 1;              /* board/main.c: 1 USB, 2 TRS, 3 both */
  static uint32_t trs_q[MQ], trs_w;
 +static uint8_t trs_ready = 1;
 +#include "miditrs101.h"
++#include "miditrs101.c"
 +static tg_trs_out trs_out;
  static void elite_midi_out(uint32_t event)
  {
@@ -18,15 +19,17 @@
 +}
 +static unsigned elite_midi_out_panel(uint32_t event)
 +{
++    uint8_t bytes[3];
++    unsigned length = tg_trs_packet_bytes(event, bytes);
 +    unsigned available = (!(midi_route & 1u) || !usb.config || mo_w - mo_r < MQ) &&
 +        (!(midi_route & 2u) || (trs_ready && !trs_out.quiet &&
-+          (uint16_t)(trs_out.w - trs_out.r) + 3u <= TG_TRS_RING));
++          length && (uint16_t)(trs_out.w - trs_out.r) + length <= TG_TRS_RING));
 +    if (available) elite_midi_out(event);
 +    return available;
  }
  static unsigned elite_usb_burst(const uint32_t *packets, unsigned n)
  {
-@@ -518,6 +532,11 @@
+@@ -518,6 +535,11 @@
      usb.config = 0;
      midi_route = 2;
      p.midi_tx = 2;
@@ -38,7 +41,7 @@
      fm1_in.keys = c_key;
      frame(&p);
      midi_send_panel(&p);
-@@ -528,6 +547,24 @@
+@@ -528,6 +550,24 @@
      frame(&p);
      midi_send_panel(&p);
      assert(trs_w == 2 && trs_q[1] == packet(0x84, 60, 0));
@@ -63,3 +66,16 @@
      usb.config = 1;
      midi_route = 1;
      p.midi_tx = 1;
+@@ -3080,7 +3120,12 @@
+     mo_r = mo_w;
+     midi_send_panel(&p);
+     assert(mo_w == mo_r);
++    /* A full output queue must not acknowledge a Program Change. */
++    mo_w = mo_r + MQ;
+     p.band_pc_seq++;
++    midi_send_panel(&p);
++    assert(midi_pc_seen != p.band_pc_seq && mo_w - mo_r == MQ);
++    mo_r = mo_w;
+     midi_send_panel(&p);
+     assert(mo_w - mo_r == 1);
+     mo_r = mo_w;
