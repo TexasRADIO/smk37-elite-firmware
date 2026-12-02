@@ -1,5 +1,7 @@
 /* Generated local phrase bank. See factory_synth_phrases.json for source and conversion details. */
-static const tg_saved_phrase factory_telegram_phrases[] = {
+/* Factory phrases fit one pad row; saved/user phrases retain TG_STEPS. */
+typedef struct { char name[TG_NAME_BYTES]; uint8_t length, steps[16], gate; } tg_factory_phrase;
+static const tg_factory_phrase factory_telegram_phrases[] = {
     {.name = "Big Beat Line", .length = 16, .gate = 82, .steps = {60, 63, 0, 70, 67, 0, 60, 58, 0, 63, 65, 0, 70, 67, 0, 60}},
     {.name = "Planet Rock Rol", .length = 16, .gate = 82, .steps = {64, 0, 0, 0, 67, 0, 0, 0, 71, 0, 0, 0, 67, 0, 64, 0}},
     {.name = "New Wave", .length = 16, .gate = 82, .steps = {60, 67, 63, 67, 72, 67, 63, 67, 58, 65, 62, 65, 70, 65, 62, 65}},

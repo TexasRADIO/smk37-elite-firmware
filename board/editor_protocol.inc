@@ -15,6 +15,7 @@ enum {
     ED_ACK = 0x30, ED_REJECT = 0x31, ED_CONFLICT = 0x33, ED_APPLIED = 0x34,
     ED_PLAY = 0x40, ED_STOP = 0x41,
     ED_PING = 0x70, ED_PONG = 0x71, ED_SETTLE = 0x73, ED_SETTLE_REPLY = 0x74,
+    ED_STATUS = 0x75, ED_STATUS_REPLY = 0x76,
     ED_OK = 0, ED_QUEUED = 1, ED_REFUSED = 2, ED_STALE = 3,
     ED_UNKNOWN_FIELD = 4, ED_BUSY = 5, ED_NOT_SUPPORTED = 6,
     ED_GLOBAL = 7, ED_TELEGRAM = 9, ED_DILLO = 4,
@@ -23,13 +24,15 @@ enum {
 };
 
 typedef struct {
-    uint32_t revision;
+    uint32_t revision, signature, tx_revision, tx_frame;
     uint16_t tx_id, staged_field, staged_value;
-    uint8_t connected, tx_open, tx_domain, staged_target, staged_valid;
+    uint8_t connected, tx_open, tx_domain, staged_target, staged_valid, signature_valid;
 } elite_editor_state;
 
 static elite_editor_state editor_state = {.revision = 1};
 static uint8_t editor_raw[128], editor_packed[148], editor_wire[160];
+static uint32_t editor_status_frame;
+static uint8_t editor_status_sent;
 
 /* Keep the protocol adapter out of the timing-sensitive optimizer lane.  The
  * functions marked ED_SMALL execute only in the foreground and favor the
@@ -193,6 +196,18 @@ static ED_SMALL unsigned editor_snapshot(const struct panel *panel)
     return 107;
 }
 
+/* Observe only on an editor request, never in the audio interrupt. Include
+ * panel edits in revision ownership without transmitting controller echoes. */
+static ED_SMALL void editor_observe(const struct panel *panel)
+{
+    unsigned n = editor_snapshot(panel);
+    uint32_t signature = editor_crc32(editor_raw + 4, n - 4);
+    if (editor_state.signature_valid && signature != editor_state.signature)
+        editor_state.revision++;
+    editor_state.signature = signature;
+    editor_state.signature_valid = 1;
+}
+
 static ED_SMALL void editor_send_snapshot(const struct panel *panel, uint16_t seq)
 {
     unsigned raw = editor_snapshot(panel);
@@ -236,12 +251,20 @@ static ED_SMALL int editor_set_valid(uint8_t scope, uint8_t target, uint16_t fie
         unsigned minimum = index == 0 ? 20u : (index == 7 || index == 8);
         return value >= minimum && value <= maximum[index];
     }
-    if (scope == ED_MIX && target < 4u) {
+    if (scope == ED_MIX && target <
+#if ELITE_DRUM_PARTS == 1 && !defined(ELITE_PERCUSSION_727)
+        3u
+#else
+        4u
+#endif
+    ) {
         unsigned base = 0x3400u + target * 8u;
         return field >= base && field < base + MIX_CONTROLS && value <= 127u;
     }
+#ifdef ELITE_PERCUSSION_727
     if (scope == ED_BAND_727 && target < 8u)
         return field == 0x3500u + target && value <= 100u;
+#endif
     return 0;
 }
 
@@ -287,10 +310,15 @@ static ED_SMALL void editor_apply(struct panel *panel)
     }
     conductor_changed(panel);
     editor_state.revision++;
+    editor_state.signature_valid = 0;
 }
+
+static ED_SMALL void editor_close_tx(void);
 
 static ED_SMALL void editor_hello(uint16_t seq, const uint8_t *payload, unsigned length)
 {
+    editor_close_tx();
+    editor_state.connected = 0;
     if (!length || payload[0] != ED_PROTOCOL) {
         editor_result(ED_REJECT, seq, ED_NOT_SUPPORTED);
         return;
@@ -314,6 +342,50 @@ static ED_SMALL void editor_close_tx(void)
     memset(&editor_state.tx_id, 0, 3u * sizeof(uint16_t));
 }
 
+/* Read-only semantic view, bounded to five replies a second. No framebuffer,
+ * subscription, controller echo, or additional work in the audio callback. */
+static ED_SMALL void editor_status(const struct panel *panel, uint16_t seq)
+{
+    if (editor_status_sent && (uint32_t)(fm1_in.frames - editor_status_frame) < 125u) {
+        editor_result(ED_REJECT, seq, ED_BUSY);
+        return;
+    }
+    editor_status_sent = 1; editor_status_frame = fm1_in.frames;
+    unsigned capability = 0, layer = 0;
+#ifdef ELITE_PERCUSSION_727
+    capability = 1u | (panel->layer_available ? 2u : 0u);
+    layer = !panel->layer_available ? 1u :
+            panel->drums_b.cue != panel->drums_b_applied ? (conductor_clock_lost(panel) ? 7u : 6u) :
+            !panel->drums_b.enabled ? 2u : panel->drums_b.muted ? 3u : conductor_running(panel) ? 5u : 4u;
+#endif
+    unsigned n = editor_reply_begin(ED_STATUS_REPLY, seq);
+    editor_wire[n++] = 1; /* status schema; v0 editor snapshots remain unchanged */
+    editor_wire[n++] = ELITE_MODEL_NUMBER;
+    editor_wire[n++] = (uint8_t)capability;
+    editor_wire[n++] = panel->page;
+    editor_wire[n++] = (uint8_t)(panel->page == PAGE_INSTRUMENTS ? picker_current(panel) :
+                         panel->page == PAGE_DRUM_PRESETS && panel->rhythm_source == RHYTHM_LAYER ?
+                         4u : instrument_of_page(panel->page, panel));
+    editor_wire[n++] = (uint8_t)panel->conductor_dillo_keys;
+    editor_wire[n++] = panel->sound.clock.source;
+    editor_wire[n++] = panel->sound.clock.state;
+    editor_wire[n++] = (uint8_t)conductor_running(panel);
+    n = editor_put14(n, (uint16_t)control_value(&panel->sound, CTRL_TEMPO));
+    editor_wire[n++] = panel->motion_state;
+    editor_wire[n++] = panel->motion_target;
+    editor_wire[n++] = (uint8_t)layer;
+    editor_wire[n++] = panel->scene_queued;
+    editor_wire[n++] = panel->band_layer;
+    const char *name = panel_sound_name(panel);
+    for (unsigned i = 0; i < TG_NAME_BYTES; i++) {
+        unsigned c = (uint8_t)*name;
+        editor_wire[n++] = c >= 32u && c < 127u ? (uint8_t)c : 32;
+        if (c) name++;
+    }
+    n = editor_put14(n, ELITE_BUILD);
+    editor_send(n);
+}
+
 static ED_SMALL int editor_message(struct panel *panel)
 {
     static const uint8_t prefix[] = {0x00, 0x22, 0x24, 0x35, 0x05};
@@ -326,6 +398,17 @@ static ED_SMALL int editor_message(struct panel *panel)
     const uint8_t *payload = message + 8;
     unsigned payload_length = length - 8u;
     ota_frame_done();
+
+    if (type == ED_STATUS) {
+        editor_status(panel, seq);
+        return 1;
+    }
+
+    editor_observe(panel);
+    /* A vanished client must not leave the editor permanently busy. Unsigned
+     * subtraction keeps the five-second lease correct across timer wrap. */
+    if (editor_state.tx_open && (uint32_t)(fm1_in.frames - editor_state.tx_frame) >= 3125u)
+        editor_close_tx();
 
     if (type == ED_HELLO) editor_hello(seq, payload, payload_length);
     else if (type == ED_CAPABILITIES) {
@@ -344,6 +427,8 @@ static ED_SMALL int editor_message(struct panel *panel)
             } else {
                 editor_state.tx_domain = payload[4] & 0x7fu;
                 editor_state.tx_id = editor_read14(payload + 5);
+                editor_state.tx_revision = editor_state.revision;
+                editor_state.tx_frame = fm1_in.frames;
                 editor_state.tx_open = 1; editor_state.staged_valid = 0;
                 editor_result(ED_ACK, seq, ED_OK);
             }
@@ -365,15 +450,24 @@ static ED_SMALL int editor_message(struct panel *panel)
     } else if (type == ED_TX_COMMIT) {
         if (!editor_state.tx_open || !editor_state.staged_valid || payload_length < 2u ||
             editor_read14(payload) != editor_state.tx_id) editor_result(ED_REJECT, seq, ED_REFUSED);
+        else if (editor_state.tx_revision != editor_state.revision) {
+            editor_close_tx();
+            unsigned n = editor_reply_begin(ED_CONFLICT, seq);
+            n = editor_put32(n, editor_state.revision); editor_send(n);
+        }
         else {
             editor_apply(panel); editor_close_tx(); editor_result(ED_ACK, seq, ED_QUEUED);
         }
     } else if (type == ED_TX_ABORT) {
         editor_close_tx(); editor_result(ED_ACK, seq, ED_OK);
     } else if (type == ED_PLAY || type == ED_STOP) {
-        panel->sound.running = type == ED_PLAY;
-        editor_state.revision++;
-        editor_result(ED_ACK, seq, ED_QUEUED);
+        if (!editor_state.connected) editor_result(ED_REJECT, seq, ED_REFUSED);
+        else {
+            panel->sound.running = type == ED_PLAY;
+            editor_state.revision++;
+            editor_state.signature_valid = 0;
+            editor_result(ED_ACK, seq, ED_QUEUED);
+        }
     } else if (type == ED_SETTLE) {
         unsigned n = editor_reply_begin(ED_SETTLE_REPLY, seq);
         n = editor_put32(n, editor_state.revision);

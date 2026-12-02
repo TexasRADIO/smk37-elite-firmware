@@ -1,0 +1,64 @@
+--- a/synth/test_panel101.c
++++ b/synth/test_panel101.c
+@@ -2867,10 +2867,12 @@
+         edges = 1u << BTN_ASSIGN; /* BT leaves LIBRARY straight back to the Band */
+         pad_event = 100;
+         read_controls(&p, TG_STEPS);
+-        assert(p.page == PAGE_CONDUCTOR && p.drums_cue == 1 && p.telegram_cue == 1);
++        assert(p.page == PAGE_INSTRUMENTS && p.drums_cue == 1 && p.telegram_cue == 1);
+         pad_event = 0;
+         read_controls(&p, TG_STEPS);
+-        assert(p.page == PAGE_CONDUCTOR && p.drums_cue == 1 && p.telegram_cue == 1);
++        assert(p.page == PAGE_INSTRUMENTS && p.drums_cue == 1 && p.telegram_cue == 1);
++        edges = 1u << BTN_ASSIGN; read_controls(&p, TG_STEPS);
++        assert(p.page == PAGE_CONDUCTOR);
+         assert(p.sound.live_note == 48 && p.sound.live_trigger == trigger && p.sound.running);
+         fm1_in.keys = 0;
+         pad_event = 0;
+@@ -3431,6 +3433,8 @@
+     unsigned strike = p.dillo_live.strike;
+     edges = 1u << BTN_ASSIGN; /* BT leaves LIBRARY back to the Band */
+     read_controls(&p, TG_STEPS);
++    assert(p.page == PAGE_INSTRUMENTS && p.instruments_return == PAGE_CONDUCTOR);
++    edges = 1u << BTN_ASSIGN; read_controls(&p, TG_STEPS);
+     assert(p.page == PAGE_CONDUCTOR && p.dillo_live.strike == strike);
+     edges = 1u << SMK_BTN_KNOB_BANK;
+     read_controls(&p, TG_STEPS);
+@@ -3647,7 +3651,7 @@
+     edges = 1u << BTN_ASSIGN;
+     pad_event = 100; /* Leaving sounds with BT cannot cue an 808 pattern. */
+     read_controls(&p, TG_STEPS);
+-    assert(p.page == PAGE_CONDUCTOR && !p.drums_cue && p.dillo_live.note == 48);
++    assert(p.page == PAGE_INSTRUMENTS && !p.drums_cue && p.dillo_live.note == 48);
+     assert(p.conductor_telegram && !p.dillo_cue && !p.telegram_cue);
+     fm1_in.keys = 0;
+     pad_event = 0;
+@@ -3768,6 +3772,10 @@
+     fm1_in.buttons = 1u << BTN_REST;
+     edges = library_active(&p) ? 1u << BTN_ASSIGN : 1u << BTN_PATCH; /* LOAD: BT goes back */
+     read_controls(&p, TG_STEPS);
++    if (p.page == PAGE_INSTRUMENTS) {
++        assert(p.instruments_return == PAGE_DILLO);
++        edges = 1u << BTN_ASSIGN; read_controls(&p, TG_STEPS);
++    }
+     assert(p.page == PAGE_DILLO && p.sound.running && p.dillo_enabled && !p.dillo_articulation &&
+            !memcmp(&p.dillo_pattern, &dillo_demo, sizeof dillo_demo));
+     fm1_in.keys = fm1_in.buttons = 0;
+@@ -4166,6 +4174,8 @@
+     while (p.page != PAGE_KITS) { edges = 1u << BTN_PATCH; read_controls(&p, TG_STEPS); }
+     edges = 1u << BTN_ASSIGN;
+     read_controls(&p, TG_STEPS);
++    assert(p.page == PAGE_INSTRUMENTS && p.instruments_return == PAGE_DRUMS);
++    edges = 1u << BTN_ASSIGN; read_controls(&p, TG_STEPS);
+     assert(p.page == PAGE_DRUMS);
+     p.library_shelf = SHELF_RHYTHMS;
+     edges = 1u << BTN_PATCH;
+@@ -4995,6 +5005,8 @@
+ #ifdef ELITE_DRUMS808
+     /* LOAD: PATCH steps on to the next list (round again at the end); BT goes back where it was pressed. */
+     assert(library_active(&panel) && panel.preset == 18);
++    edges = 1u << BTN_ASSIGN; read_controls(&panel, 50);
++    assert(panel.page == PAGE_INSTRUMENTS && panel.instruments_return == PAGE_TONE && !library_active(&panel));
+     edges = 1u << BTN_ASSIGN; read_controls(&panel, 50);
+     assert(panel.page == PAGE_TONE && panel.preset == 18 && !library_active(&panel));
+     panel.page = PAGE_PATCH; /* the SEQ checks below start from the sounds page */

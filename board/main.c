@@ -642,14 +642,16 @@ static unsigned display_panel_changed(struct panel *shown, const struct panel *n
 
 static unsigned focus_animation_due(const struct panel *panel, uint32_t previous)
 {
-    if (!panel->strip_knob || panel->view_frames / 10u == previous / 10u ||
+    /* Parameter input redraws immediately. Decorative animation is bounded at
+     * about 8 Hz independently of the audio/control update rate (625 Hz). */
+    if (!panel->strip_knob || panel->view_frames / 78u == previous / 78u ||
         (uint32_t)(panel->view_frames - panel->strip_frame) >= CONTROL_FOCUS_FRAMES ||
         panel->key_transpose_armed || audio_fault || safe_mode)
         return 0;
     struct focus_card card;
     if (!focus_lookup(panel, panel->strip_knob - 1u, &card)) return 0;
     if ((uint32_t)(panel->view_frames - panel->strip_frame) < 100u) return 1; /* the dial's turn trail */
-    if (panel->motion_state) return panel->view_frames / 40u != previous / 40u; /* MOTION: the bar marker, about 16 times a second */
+    if (panel->motion_state) return 1;
     switch (card.picture) {
     case PIC_LEVEL: case PIC_PWM: case PIC_LFO: case PIC_VCF_LFO: case PIC_VIBRATO:
     case PIC_TEMPO: case PIC_DELAY: case PIC_REVERB: return 1;

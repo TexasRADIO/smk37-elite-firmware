@@ -410,16 +410,11 @@ static void view_instruments(uint16_t *pixels, const struct panel *panel)
 {
 #if ELITE_DRUM_PARTS > 1
     static const char *const name[PICK_COUNT] = {"TELEGRAM", "DILLO", "808 A", "808 B", "BAND"};
-    static const char *const role[PICK_COUNT] = {
-        "101 LEAD ON THE KEYS", "303 BASS LINES", "808 DRUMS", "SECOND 808", "ALL FOUR TOGETHER"};
     const uint16_t lane[PICK_COUNT] = {CHROME_ELITE, CHROME_303, CHROME_808_RED, CHROME_808_YELLOW, CHROME_CREAM};
 #else
     static const char *const name[PICK_COUNT] = {"TELEGRAM", "DILLO", "808", "BAND"};
-    static const char *const role[PICK_COUNT] = {
-        "101 LEAD ON THE KEYS", "303 BASS LINES", "808 DRUMS: 16 SOUNDS", "ALL THREE TOGETHER"};
     const uint16_t lane[PICK_COUNT] = {CHROME_ELITE, CHROME_303, CHROME_808_RED, CHROME_CREAM};
 #endif
-    (void)role;
     view_rect(pixels, 0, 18, VIEW_W, 166, CHROME_BAND);
     unsigned now = picker_current(panel);
     unsigned rows = picker_rows(panel);
@@ -428,9 +423,11 @@ static void view_instruments(uint16_t *pixels, const struct panel *panel)
     for (unsigned i = 0; i < rows; i++) {
         int y = 22 + (int)i * row;
         if (i >= PICK_COUNT) {
-            view_rect(pixels, 8, y + 2, 32, row - 6, CORAL);
+            unsigned available = picker_available(panel, i);
+            view_rect(pixels, 8, y + 2, 32, row - 6, available ? CORAL : DIM);
             view_picnic(pixels, 24 - view_picnic_width("5", &picnic_M) / 2, y + (row - 6) / 2 - 7, "5", &picnic_M, CHROME_BAND);
-            view_picnic(pixels, 48, y + 6, "727 LAYER", face, CHROME_CREAM);
+            view_picnic(pixels, 48, y + (available ? 6 : 0), "727 LAYER", face, available ? CHROME_CREAM : DIM);
+            if (!available) view_small(pixels, 48, y + 21, "KIT NOT LOADED", CORAL);
             if (i == now)
                 view_rect(pixels, VIEW_W - 8, y + 2, 4, row - 6, CORAL);
             continue;

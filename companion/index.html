@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telegram 101 • Playing view</title>
+<style>
+:root{color-scheme:dark;font:17px system-ui;background:#191c1c;color:#eee9dd}body{margin:0;padding:clamp(20px,5vw,70px)}main{max-width:1050px;margin:auto}header{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:2px solid #e78958;padding-bottom:20px}h1{font-size:clamp(38px,7vw,76px);letter-spacing:-.04em;margin:28px 0 8px}h2{font-size:15px;text-transform:uppercase;letter-spacing:.12em;color:#e78958}p{line-height:1.5}button,select{font:inherit;border:1px solid #797c72;border-radius:4px;padding:10px;background:#252b29;color:inherit;max-width:100%}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0}.card{padding:20px;border:1px solid #54594e;border-radius:4px}.value{font-size:26px;margin:12px 0}.muted{color:#b7b9ae}.connect{display:flex;gap:12px;flex-wrap:wrap;align-items:center}#notice{min-height:3em;color:#f4c394}#instrument{color:#f2a678}footer{border-top:1px solid #54594e;padding-top:18px}.stale .value,.stale #instrument{opacity:.45}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}.card{padding:12px}.value{font-size:21px}}
+</style>
+<main class="stale" id="view">
+<header><strong>BIG BEAT STUDIO / TELEGRAM 101</strong><span id="identity">Read-only playing view</span></header>
+<h1 id="instrument">Your band, in view.</h1><p class="muted">Live instrument state, arranged for a larger screen. This is not a capture of the keyboard’s LCD.</p>
+<div class="connect"><button id="ports">Find MIDI ports</button><label>From keyboard <select id="input"><option value="">Select input</option></select></label><label>To keyboard <select id="output"><option value="">Select output</option></select></label><button id="connect" disabled>Connect</button><button id="disconnect" disabled>Disconnect</button></div>
+<p id="notice" role="status">Connect a BB–37 running Build 857 or later. The view never changes sounds or transport.</p>
+<div class="grid">
+<section class="card"><h2>101 sound</h2><p class="value" id="patch">—</p><span class="muted">Telegram sound, independent of edit page</span></section>
+<section class="card"><h2>Clock</h2><p class="value" id="clock">—</p><span id="transport">—</span></section>
+<section class="card"><h2>Keys play</h2><p class="value" id="keyboard">—</p><span class="muted">Editing a page does not reroute keys</span></section>
+<section class="card"><h2>101 motion</h2><p class="value" id="motion">—</p><span id="motiondetail">Temporary; not saved</span></section>
+<section class="card"><h2>727 / Latin</h2><p class="value" id="layer">—</p><span id="rhythm">—</span></section>
+<section class="card"><h2>Band selection</h2><p class="value" id="scene">—</p><span class="muted">Selected scene index</span></section>
+</div><footer>On the keyboard: <strong>BT → top-row pad</strong> · 1: 101 · 2: 303 · 3: 808 · 4: Band · 5: 727 (Elite).</footer>
+</main>
+<script type="module">
+import {request, decode, controls, rhythms} from './status.mjs';
+const $=id=>document.getElementById(id);
+let midi, input, output, timer, pending=null, sequence=0, last=0;
+function notice(message){$('notice').textContent=message;}
+function render(s){
+  $('view').classList.remove('stale');
+  for(const [id,value] of Object.entries({identity:`BB–37 ${s.model} / Build ${s.build}`,instrument:s.instrument,patch:s.patch,clock:`${s.tempo} BPM · ${s.clock}`,transport:s.transport,keyboard:s.keyboard,motion:s.motion,layer:s.layer,scene:`Scene ${s.scene+1}`,rhythm:s.percussion?(rhythms[s.rhythm]??`Rhythm ${s.rhythm}`):'Available on Elite only',motiondetail:s.motion==='Off'?'Temporary; not saved':`${controls[s.motionTarget-1]??'Sound control'} · temporary; not saved`})) $(id).textContent=value;
+}
+function disconnect(message='Disconnected. Last received state is dimmed.'){
+  clearInterval(timer); if(input) input.onmidimessage=null; input=output=null; pending=null;
+  $('view').classList.add('stale');$('disconnect').disabled=true;$('connect').disabled=!$('input').value||!$('output').value;
+  notice(message);
+}
+function poll(){
+  if(!input||!output||input.state!=='connected'||output.state!=='connected'){disconnect('Keyboard disconnected. Select its ports again after reconnecting.');return;}
+  const now=performance.now();
+  if(pending && now-pending.time<1000) return;
+  if(pending || last && now-last>1500){$('view').classList.add('stale');notice('No current reply. Check the selected ports and firmware version.');}
+  pending={sequence:sequence=(sequence+1)&16383,time:now};
+  try{output.send(request(sequence));}catch(e){disconnect(`MIDI send failed: ${e.message}`);}
+}
+function listPorts(){
+  for(const [id,ports] of [['input',midi.inputs],['output',midi.outputs]]){
+    const old=$(id).value;$(id).replaceChildren(new Option(`Select ${id}`,''));
+    for(const port of ports.values()) if(port.state==='connected')$(id).add(new Option(`${port.name} (${port.manufacturer||'MIDI'})`,port.id));
+    $(id).value=old;
+  }
+  $('connect').disabled=!!input||!$('input').value||!$('output').value;
+}
+$('ports').onclick=async()=>{
+  if(!navigator.requestMIDIAccess){notice('This browser does not offer Web MIDI. Use a browser with Web MIDI and SysEx support on localhost or HTTPS.');return;}
+  try{midi=await navigator.requestMIDIAccess({sysex:true});midi.onstatechange=()=>{if(input&&(input.state!=='connected'||output.state!=='connected'))disconnect();listPorts();};listPorts();notice('Select the input and output for the same BB–37, then connect.');}catch(e){notice(`MIDI access unavailable: ${e.message}`);}
+};
+for(const id of ['input','output'])$(id).onchange=()=>{if(input)disconnect();$('connect').disabled=!$('input').value||!$('output').value;};
+$('connect').onclick=()=>{
+  input=midi.inputs.get($('input').value);output=midi.outputs.get($('output').value);last=0;
+  if(!input||!output){disconnect('Select both ports.');return;}
+  input.onmidimessage=event=>{const s=decode(event.data);if(!s||!pending||s.sequence!==pending.sequence)return;pending=null;last=performance.now();render(s);notice('Live · read only · four updates per second');};
+  $('connect').disabled=true;$('disconnect').disabled=false;timer=setInterval(poll,250);poll();
+};
+$('disconnect').onclick=()=>disconnect();
+addEventListener('pagehide',()=>disconnect());
+// Explicit offline preview, never represented as a device connection.
+if(new URLSearchParams(location.search).has('demo')){
+  render({model:'Elite',build:857,instrument:'Telegram 101',patch:'INIT SAW',tempo:118,clock:'Internal',transport:'Playing',keyboard:'Telegram 101',motion:'Looping',motionTarget:5,percussion:true,layer:'Next bar',rhythm:12,scene:0});
+  notice('OFFLINE PREVIEW — example values, no keyboard connected.');
+}
+</script></html>

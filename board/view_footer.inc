@@ -337,7 +337,7 @@ static unsigned strip_held(uint32_t buttons)
     return STRIP_HELD_NONE;
 }
 
-static void view_footer(uint16_t *pixels, const struct panel *panel)
+VIEW_SMALL static void view_footer(uint16_t *pixels, const struct panel *panel)
 {
     if (panel->page == PAGE_CONDUCTOR && !panel->drums_repeat) return; /* drawn by view_conductor */
     const struct view_livery *liv = view_livery(panel);
@@ -392,7 +392,23 @@ static void view_footer(uint16_t *pixels, const struct panel *panel)
                             "101 ONLY";
         int x = view_keycap(pixels, 4, now, scope, liv);
         x = view_keycap(pixels, x, "PATCH", library_shelf_name[shelf[at + 1u < n ? at + 1u : 0]], liv);
-        view_keycap(pixels, x, "BT", "BACK", liv);
+        view_keycap(pixels, x, "BT", "PARTS", liv);
+        return;
+    }
+    if (held == STRIP_HELD_NONE && conductor_clock_lost(panel)) {
+        view_small(pixels, 5, 222, "USB LOST: SEND START / CONTINUE", CORAL);
+        view_small(pixels, 5, 232, "BT: PARTS", liv->ink);
+        return;
+    }
+    if (held == STRIP_HELD_NONE && panel->motion_state &&
+        performance_page(panel->page) && !panel->save_mode) {
+        const char *state = panel->motion_state == MOTION_ARMED ? "ARM" :
+                            panel->motion_state == MOTION_RECORDING ? "REC" : "LOOP";
+        int x = view_small(pixels, 5, 222, "101 MOTION", liv->ink) + 4;
+        x = view_small(pixels, x, 222, state, CORAL) + 4;
+        if (panel->motion_target && panel->motion_target <= TG_PARAMETERS)
+            view_small(pixels, x, 222, strip_control_short[panel->motion_target - 1u], liv->ink);
+        view_small(pixels, 5, 232, "TEMPORARY  /  BT: PARTS", liv->ink);
         return;
     }
 #endif

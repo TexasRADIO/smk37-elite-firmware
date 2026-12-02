@@ -239,6 +239,12 @@ int main(int argc, char **argv)
     init_map(&p);
     select_preset(&p, 0);
     assert(p.page == PAGE_TONE);
+    /* Every factory bank must address the four-entry LED palette safely. */
+    for (unsigned preset = 0; preset < TG_PRESETS; preset++) {
+        p.preset = (uint8_t)preset;
+        for (unsigned pad = 0; pad < TG_PADS; pad++) (void)pad_color(&p, pad, 0);
+    }
+    select_preset(&p, 0);
     check_play_display(p);
 #ifdef ELITE_PERCUSSION_727
     check_layer_selection(p, 0);
@@ -251,7 +257,12 @@ int main(int argc, char **argv)
     p.pad_light = 127;
     p.sound.running = 1;
     tap_bt(&p);
-    assert(p.page == PAGE_INSTRUMENTS && picker_rows(&p) == 4);
+    assert(p.page == PAGE_INSTRUMENTS);
+#ifdef ELITE_PERCUSSION_727
+    assert(picker_rows(&p) == 5 && !picker_available(&p, 4));
+#else
+    assert(picker_rows(&p) == 4);
+#endif
     for (unsigned pad = 4; pad < TG_PADS; pad++) {
         assert(!pad_color(&p, pad, 0));
         tap_pad(&p, pad);
@@ -288,7 +299,9 @@ int main(int argc, char **argv)
     read_controls(&p, TG_STEPS);
     assert(library_active(&p));
     tap_bt(&p);
-    assert(p.page == PAGE_CONDUCTOR && !library_active(&p));
+    assert(p.page == PAGE_INSTRUMENTS && p.instruments_return == PAGE_CONDUCTOR && !library_active(&p));
+    tap_bt(&p);
+    assert(p.page == PAGE_CONDUCTOR);
     fm1_in.buttons = edges = 1u << BTN_ASSIGN;
     read_controls(&p, TG_STEPS);
     fm1_in.frames += HOME_HOLD_FRAMES;
@@ -299,4 +312,5 @@ int main(int argc, char **argv)
     tap_bt(&p);
     assert(p.page == PAGE_CONDUCTOR);
     puts("PASS: playing-page navigation, transport, picker lights, unavailable pads and cancel");
+    return 0;
 }

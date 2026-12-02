@@ -73,7 +73,7 @@ static uint32_t pad_color(const struct panel *panel, unsigned pad, unsigned head
         b = panel->synth_preset_dillo ? 77 : 15;
 #endif
     } else if (panel->page == PAGE_INSTRUMENTS) {
-        if (pad >= picker_rows(panel)) return 0;
+        if (!picker_available(panel, pad)) return 0;
         /* Lane colours: Telegram orange, Dillo silver, 808 A red, 808 B yellow, Band cream. */
         static const uint8_t rgb[][3] = {
             [PICK_TELEGRAM] = {100, 50, 15}, [PICK_DILLO] = {84, 81, 77}, [PICK_808_A] = {100, 25, 18},
@@ -194,7 +194,8 @@ static uint32_t pad_color(const struct panel *panel, unsigned pad, unsigned head
         unsigned selected = !panel->user_sound && !panel->imported_sound &&
                             panel->preset % TG_PADS == pad;
         strength = selected ? 127 : 40;
-        unsigned bank = panel->preset / TG_PADS;
+        /* Seven sound banks share four colour groups, as on the PATCH shelf. */
+        unsigned bank = (panel->preset / TG_PADS) % 4u;
         r = palette[bank][0];
         g = palette[bank][1];
         b = palette[bank][2];
