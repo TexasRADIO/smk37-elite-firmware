@@ -92,6 +92,20 @@ static void elite_midi_out(uint32_t packet)
     elite_midi_out_isr(packet);
     fm1_icfg_set(icfg);
 }
+
+/* The audio ISR may publish USB clock between foreground instructions.
+ * Reserve both active routes under the same interrupt lock as the write. */
+static unsigned elite_midi_out_panel(uint32_t packet)
+{
+    uint32_t icfg = fm1_icfg();
+    fm1_irq_off();
+    unsigned available = (!(midi_route & TG_MIDI_ROUTE_USB) || !usb.config || mo_w - mo_r < MQ) &&
+        (!(midi_route & TG_MIDI_ROUTE_TRS) ||
+         (trs_ready && !trs_out.quiet && (uint16_t)(trs_out.w - trs_out.r) + 3u <= TG_TRS_RING));
+    if (available) elite_midi_out_isr(packet);
+    fm1_icfg_set(icfg);
+    return available;
+}
 /* USB only: the Sideman state message is for the browser guide, never the TRS jack. All of its packets
  * go in together or none do (a clock pulse from the audio ISR cannot split it), so a full ring never
  * leaves half a SysEx on the wire. */

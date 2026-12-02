@@ -30,6 +30,11 @@ subprocess.run(['patch','-p1','-i',str(patch)],cwd=out,check=True,stdout=subproc
 manifest['synth/test_panel101.c']['original_sha256']=manifest['synth/test_panel101.c']['sha256']
 manifest['synth/test_panel101.c']['sha256']=hashlib.sha256((out/'synth/test_panel101.c').read_bytes()).hexdigest()
 manifest['synth/test_panel101.c']['adaptation']='tools/host-fixture-857.patch: library BT now opens selector, then returns'
+route_patch=root/'tools/host-midi-route-858.patch'
+subprocess.run(['patch','-p1','-i',str(route_patch)],cwd=out,check=True,stdout=subprocess.DEVNULL)
+manifest['synth/test_midi101.c']['original_sha256']=manifest['synth/test_midi101.c']['sha256']
+manifest['synth/test_midi101.c']['sha256']=hashlib.sha256((out/'synth/test_midi101.c').read_bytes()).hexdigest()
+manifest['synth/test_midi101.c']['adaptation']='tools/host-midi-route-858.patch: TRS-only/full-queue note and release retries'
 (out/'SOURCE-MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\n')
 targets=['test-clock101','test-store101','test-layer303','test-phrase303','test-layer808','test-layer727','test-conductor-mixer','test-conductor-727','test-library-board','test-conductor-board','test-percussion-flash','test-percussion-load','test-usb-reconnect','test-perform101','test-midi101','test-panel101','test-808-panel','render-panel-conductor']
 env=dict(os.environ,TMPDIR=str(root/'build/tmp'))

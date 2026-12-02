@@ -60,9 +60,11 @@ static void midi_send_panel(const struct panel *panel)
                 unsigned byte = note / 8u, bit = 1u << (note % 8u);
                 unsigned was_on = !!(sent[byte] & bit);
                 if (!!velocity == on && was_on != on) {
-                    if (mo_w - mo_r >= MQ) return;
+                    /* Keep note ownership until the whole message is accepted.
+                     * The reservation also covers clock produced by the ISR. */
                     unsigned cin = 8u + on;
-                    elite_midi_out(cin | ((cin << 4) | ch) << 8 | note << 16 | velocity << 24);
+                    if (!elite_midi_out_panel(cin | ((cin << 4) | ch) << 8 | note << 16 | velocity << 24))
+                        return;
                     sent[byte] ^= (uint8_t)bit;
                     if (on) midi_sent_channels |= (uint16_t)(1u << ch);
                 }

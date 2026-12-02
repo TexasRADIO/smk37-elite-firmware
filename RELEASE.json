@@ -1,17 +1,17 @@
 {
   "name": "BB-37-Telegram-101",
-  "build": 857,
+  "build": 858,
   "status": "candidate-host-tested-hardware-pending",
   "source_base": "a7959b7ad8ee9764a809b54c19dd0a7147f57c0e",
   "branch": "loudoun-hq/bb37-857-refinement",
   "models": {
     "SMK-37 Elite": {
-      "product": "SMK-37 Elite_3737857",
-      "sha256": "615c6c7da2601b6df82a52b7a6d44dc1e1dd63a4319bbfc2e6db391b51fec941",
-      "file": "Firmware/BB-37-Elite-857.fwsc",
+      "product": "SMK-37 Elite_3737858",
+      "sha256": "a5a114d5c531d71ce0a4fc2fd364e8ed8fe28f5b5790633f9af29ee458431e69",
+      "file": "Firmware/BB-37-ELITE-858.fwsc",
       "regions": {
         "app_slot": [
-          540824,
+          540952,
           573440
         ],
         "ramtext": [
@@ -35,12 +35,12 @@
       }
     },
     "SMK-37 Pro": {
-      "product": "SMK-37 Pro_3737857",
-      "sha256": "500a9bbc4bbe99a746366730a6f7539057fe9483b98f8e486043dccda5c0b061",
-      "file": "Firmware/BB-37-Pro-857.fwsc",
+      "product": "SMK-37 Pro_3737858",
+      "sha256": "766ad834c80f3fa322e3ce0ae529b551b7870a096f442718bfd50b2277cda319",
+      "file": "Firmware/BB-37-PRO-858.fwsc",
       "regions": {
         "app_slot": [
-          527828,
+          527988,
           573440
         ],
         "ramtext": [
@@ -64,12 +64,12 @@
       }
     },
     "MKE-P37": {
-      "product": "MKE-P37_3737857",
-      "sha256": "0f6e3ee20b0e2ba75d9e2593e8ecabd2c48ef2a53844859de262b63edc3f723f",
-      "file": "Firmware/BB-37-MKE-P37-857.fwsc",
+      "product": "MKE-P37_3737858",
+      "sha256": "a50132e3905160be7aed0794f1baa977325cf86e5226882b5db092bcbc4af2a1",
+      "file": "Firmware/BB-37-MKE-858.fwsc",
       "regions": {
         "app_slot": [
-          527812,
+          527956,
           573440
         ],
         "ramtext": [
