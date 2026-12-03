@@ -74,6 +74,7 @@ int main(int argc, char **argv)
     p.band_layer = 1;
     fm1_in.frames += 125;
     send(&p, ED_STATUS, NULL, 0); assert(reply[22] == 4); /* Ready */
+    p.drums_b.cue = 1; /* A rhythm may still be queued for the bar. */
     band_layer_turn(&p, -1);
     assert(!p.drums_b.enabled && !p.drums_b.muted && !p.band_layer);
     fm1_in.frames += 125;
