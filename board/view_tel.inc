@@ -981,7 +981,7 @@ static void view_tel_library_stage(uint16_t *pixels, const struct panel *panel)
     (void)long_name; (void)name;
 }
 
-static unsigned view_tel_stage(uint16_t *pixels, const struct panel *panel, unsigned head, unsigned note)
+VIEW_SMALL static unsigned view_tel_stage(uint16_t *pixels, const struct panel *panel, unsigned head, unsigned note)
 {
     view_rect(pixels, 0, 18, VIEW_W, 166, TEL_STAGE);
     switch (panel->page) {

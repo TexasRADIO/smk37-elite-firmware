@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Native 240 x 240 layout. This renderer has no device I/O. */
+#define VIEW_SMALL __attribute__((noinline, minsize))
 enum {
     VIEW_W = 240, VIEW_H = 240, VIEW_STRIP = 12,
     /* Warm palette (SMK-37 Ultraman orange and grey): cream ink on warm charcoal. */
@@ -161,7 +162,7 @@ static const char *view_conductor_save_status(const struct panel *panel)
 #include "view_focus.inc"
 #endif
 
-static void draw_instrument_page(uint16_t *pixels, const struct panel *panel,
+VIEW_SMALL static void draw_instrument_page(uint16_t *pixels, const struct panel *panel,
                                  unsigned head, unsigned note, unsigned fault, unsigned safe, unsigned beat)
 {
     static const char *const rate_name[] = {"1/16", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"};

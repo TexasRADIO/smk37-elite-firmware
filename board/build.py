@@ -335,6 +335,7 @@ def build(args):
         "-ffunction-sections", "-fdata-sections", "-ffp-contract=off", "-O2",
         "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-Wno-missing-field-initializers",
         f"-DELITE_BUILD={args.build_number}",
+        f"-DELITE_MODEL_NUMBER={('elite', 'pro', 'mke').index(args.model)}",
         *bsp.BOARD_DEFS["smk37"], f'-DFELUCCA_ID="{product}"',
         f'-DELITE_USB_PRODUCT="{model["identity"]}"', "-DFL_UID=1",
         "-I.", "-Itools/model-headers", "-Ivendor/bb", "-Ivendor/bb/x0x", "-Ivendor/smk37",
@@ -440,7 +441,8 @@ def build(args):
                            "synth/store101.h", "synth/catalog101.h", "synth/midi101.h", "synth/clock101.h", "synth/clockout101.h", "synth/miditrs101.h", "synth/scope101.h", "synth/learn101.h", "synth/perform101.h", "synth/sideman101.h", "board/smk_uart_tx.h", "board/usb_clock.py", "board/midi_performance.inc", "board/midi_output.inc", "tools/tal_bank.py", "board/library_region.h", "board/library_storage.inc", "board/library_audio.inc", "board/ota_lifecycle.inc", "board/ota_safe_stage.inc", "board/ota_stage.py", "board/ota_trace.h",
                            "board/panel101.inc", "board/pad_feedback.inc", "board/dillo_pattern_sounds.inc", "board/instrument_view.inc", "board/view_chrome.inc", "board/picnic_aa.inc", "board/view_tel.inc", "board/sh101_charts.inc", "board/view_dillo.inc", "board/view_band.inc",
                            "board/view_808.inc", "board/drum_presets.inc", "board/view_footer.inc", "board/view_focus.inc", "board/picnic_title.inc", "board/PICNIC-PROVENANCE.json", "SOURCE-PINS.json", "tools/model-headers/string.h",
-                           "board/usb_diag.h", "board/usb_diag.inc", "board/usb_identity.inc", "board/usb_reconnect.inc", "board/usb_tx.inc", "Makefile"]},
+                           "board/usb_diag.h", "board/usb_diag.inc", "board/usb_identity.inc", "board/usb_reconnect.inc", "board/usb_tx.inc",
+                           "board/editor_protocol.inc", "board/dillo_art.inc", "board/percussion_load.h", "tools/compact_factory.py", "Makefile"]},
         "regions": {
             "app_slot": [len(body), bsp.XIP_LEN],
             "ramtext": [sym("_rt_end") - sym("_rt_start"), bsp.RAMTEXT_LEN],

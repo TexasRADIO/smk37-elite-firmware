@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+/build/*
+!/build/synth-presets/
+!/build/band-presets/
+!/build/percussion-727/

@@ -1,7 +1,7 @@
 {
   "catalogue_sha256": "439c04d3caf5a07c9190a089e5b679ccabf962a25cb4f966016dd5b058e8f451",
-  "synth_manifest_sha256": "ee3038d07e8e3e585bd77b3ef5fe1b133e329dba59ad9896805ffda1f2b6d4eb",
-  "synth_include_sha256": "5cfd1e123c033c68473684825fe90beb2a2922654b499c898c2f3758efcb1cd1",
+  "synth_manifest_sha256": "2ad83f462905d454158c1b9bb200bfa7d122434fbf28c4f4f3dc423e2b23d2ab",
+  "synth_include_sha256": "338d23a359df12601c9711158477a9ced3a5fed0a2d03a2e1446fbde6606dd48",
   "studio_defaults_sha256": "cb6e989e9690a17406fa51c58960236a104e9dcae0857dcf2c6a80de5c78a10e",
   "include_sha256": "92f36a72b275ff895ab77aa3470289b7dcc0b504b6f47b2af194da12a4efc2da",
   "groups": [

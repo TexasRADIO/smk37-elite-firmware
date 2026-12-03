@@ -589,7 +589,7 @@ FOCUS_SMALL static void pic_motion(uint16_t *pixels, const struct view_livery *l
     if (state != MOTION_ARMED)
         view_rect(pixels, PIC_X + (int)(motion.position * (unsigned)PIC_W / MOTION_SPAN), top - 4, 1, base - top + 8, liv->ink);
     view_small(pixels, PIC_X, PIC_Y, state == MOTION_ARMED ? "TURN IT NOW: ONE BAR RECORDS" :
-               state == MOTION_RECORDING ? "RECORDING ONE BAR" : "LOOPS WITH THIS SOUND", state == MOTION_PLAYING ? liv->ink : CHROME_RED);
+               state == MOTION_RECORDING ? "RECORDING ONE BAR" : "TEMP LOOP: THIS SOUND", state == MOTION_PLAYING ? liv->ink : CHROME_RED);
     view_small(pixels, PIC_X, PIC_Y + PIC_H - 7, state == MOTION_PLAYING ? "REC REMOVES IT" : "REC CANCELS", liv->ink);
 }
 

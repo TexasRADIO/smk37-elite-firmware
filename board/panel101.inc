@@ -1230,7 +1230,8 @@ static void home_navigation(struct panel *panel, uint32_t pressed, uint32_t butt
     if (pressed & (1u << BTN_ASSIGN)) {
 #ifdef ELITE_DRUMS808
         if (library_back(panel)) {
-            if (ELITE_DRUM_PARTS == 1) panel->instruments_return = panel->page;
+            panel->instruments_return = panel->page;
+            panel->page = PAGE_INSTRUMENTS;
         } else {
             unsigned destination = bt_destination(panel, buttons & (1u << BTN_GLOBE));
             if (panel->page != PAGE_ASSIGN && panel->page != PAGE_INSTRUMENTS &&
@@ -1571,6 +1572,21 @@ struct synth_preset_collection {
 };
 #include "factory_synth_phrases.inc"
 
+/* Expand only at a foreground cue. User storage and the audio handoff retain
+ * the complete 100-step format; no shared scratch or audio-time decompression. */
+static void conductor_factory_lead(struct panel *panel, unsigned index)
+{
+    tg_saved_phrase phrase = {.length = DRUM_STEPS};
+    if (index != UINT16_MAX) {
+        const tg_factory_phrase *source = &factory_telegram_phrases[index];
+        memcpy(phrase.name, source->name, sizeof source->name);
+        memcpy(phrase.steps, source->steps, sizeof source->steps);
+        phrase.length = source->length;
+        phrase.gate = source->gate;
+    }
+    conductor_replace_pattern(panel, MIX_TELEGRAM, panel->telegram_slot, &phrase);
+}
+
 #ifdef ELITE_BAND_PRESETS
 struct band_preset_sound {
     char name[TG_NAME_BYTES];
@@ -1738,7 +1754,6 @@ static int conductor_cue_band_preset(struct panel *panel, unsigned index)
     if (band_launch_guarded(panel)) return 0;
     uint32_t stashes_before = conductor_stashes;
     const struct band_preset *row = &factory_band_presets[index];
-    static const tg_saved_phrase rest_lead = {.length = DRUM_STEPS};
     static const dillo_phrase rest_bass = {.length = DRUM_STEPS};
     conductor_stash_pattern(panel, MIX_808);
     conductor_stash_pattern(panel, MIX_DILLO);
@@ -1746,8 +1761,7 @@ static int conductor_cue_band_preset(struct panel *panel, unsigned index)
     conductor_replace_pattern(panel, MIX_808, panel->drums_slot, &factory_band_drums[row->drums]);
     conductor_replace_pattern(panel, MIX_DILLO, panel->dillo_slot,
         row->dillo == UINT16_MAX ? &rest_bass : factory_dillo_phrase(row->dillo));
-    conductor_replace_pattern(panel, MIX_TELEGRAM, panel->telegram_slot,
-        row->telegram == UINT16_MAX ? &rest_lead : &factory_telegram_phrases[row->telegram]);
+    conductor_factory_lead(panel, row->telegram);
     drum_kit_default(&panel->band_kit);
     static const uint8_t alternate[] = {D8S_LC, D8S_MC, D8S_HC, D8S_CL, D8S_MA};
     for (unsigned bit = 0; bit < sizeof alternate; ++bit)
@@ -1928,7 +1942,7 @@ static void conductor_synth_preset_pad(struct panel *panel, unsigned pad)
 #endif
     } else {
         conductor_stash_pattern(panel, MIX_TELEGRAM);
-        conductor_replace_pattern(panel, MIX_TELEGRAM, panel->telegram_slot, &factory_telegram_phrases[index - 1u]);
+        conductor_factory_lead(panel, index - 1u);
 #ifdef ELITE_BAND_PRESETS
         if (conductor_studio_telegram_patch(index - 1u)) panel->studio_telegram_pending = (uint16_t)index;
 #endif
@@ -2008,7 +2022,7 @@ static void synth_phrase_row(unsigned dillo, unsigned phrase, uint8_t lane[DRUM_
             pitch[step] = e->event == DILLO_REST ? 0 : (uint8_t)last;
         }
     } else {
-        const tg_saved_phrase *p = &factory_telegram_phrases[phrase];
+        const tg_factory_phrase *p = &factory_telegram_phrases[phrase];
         for (unsigned step = 0; step < DRUM_STEPS && step < p->length; step++) {
             unsigned v = p->steps[step];
             lane[step] = !v ? LANE_OFF : v & 128u ? LANE_HOLD : LANE_HIT;
@@ -2034,7 +2048,7 @@ static void synth_phrase_notes(unsigned dillo, unsigned phrase, struct synth_not
             out->notes++;
         }
     } else {
-        const tg_saved_phrase *p = &factory_telegram_phrases[phrase];
+        const tg_factory_phrase *p = &factory_telegram_phrases[phrase];
         for (unsigned step = 0; step < p->length && step < TG_STEPS; step++) {
             unsigned v = p->steps[step];
             if (!v || (v & 128u)) continue;
@@ -2056,8 +2070,7 @@ static int conductor_cue_duet(struct panel *panel, unsigned index)
     conductor_stash_pattern(panel, MIX_TELEGRAM);
     conductor_replace_pattern(panel, MIX_DILLO, panel->dillo_slot,
                               factory_dillo_phrase(factory_synth_duets[index].bass));
-    conductor_replace_pattern(panel, MIX_TELEGRAM, panel->telegram_slot,
-                              &factory_telegram_phrases[factory_synth_duets[index].lead]);
+    conductor_factory_lead(panel, factory_synth_duets[index].lead);
     panel->sound.transpose = 0;
     panel->scene_active = 0;
     conductor_changed(panel);
@@ -2094,8 +2107,7 @@ static void conductor_duet_pad(struct panel *panel, unsigned pad, unsigned keep_
 #endif
     } else {
         conductor_stash_pattern(panel, MIX_TELEGRAM);
-        conductor_replace_pattern(panel, MIX_TELEGRAM, panel->telegram_slot,
-                                  &factory_telegram_phrases[factory_synth_duets[duet].lead]);
+        conductor_factory_lead(panel, factory_synth_duets[duet].lead);
         panel->sound.transpose = 0;
     }
     if (pad >= DUET_PADS) {
@@ -2168,8 +2180,12 @@ static void band_layer_turn(struct panel *panel, int delta)
             panel->rhythm_cursor = (uint8_t)((next - 1) % DRUM_PRESET_PAGE);
         }
     } else {
-        panel->drums_b.muted = 1;
+        /* OFF is a disabled lane, not a retained rhythm with its mute set.
+         * Publish it immediately even when a rhythm cue is waiting for a bar. */
+        panel->drums_b.enabled = 0;
+        panel->drums_b.muted = 0;
         panel->drums_b.rhythm_entry = 0;
+        clear_drum_rolls(panel, DRUM_LATCH_B);
     }
     conductor_changed(panel);
 }
@@ -2541,7 +2557,7 @@ static void rhythm_lanes(const struct panel *panel, unsigned index, uint8_t lane
         }
     }
     if (row->telegram != UINT16_MAX) {
-        const tg_saved_phrase *lead = &factory_telegram_phrases[row->telegram];
+        const tg_factory_phrase *lead = &factory_telegram_phrases[row->telegram];
         for (unsigned step = 0; step < DRUM_STEPS && step < lead->length; step++)
             lane[2][step] = !lead->steps[step] ? LANE_OFF : lead->steps[step] & 128u ? LANE_HOLD : LANE_HIT;
     }
@@ -2568,7 +2584,7 @@ static struct band_notes band_preset_notes(unsigned index)
         }
     }
     if (row->telegram != UINT16_MAX) {
-        const tg_saved_phrase *lead = &factory_telegram_phrases[row->telegram];
+        const tg_factory_phrase *lead = &factory_telegram_phrases[row->telegram];
         for (unsigned step = 0; step < lead->length && step < TG_STEPS; step++) {
             unsigned v = lead->steps[step];
             if (!v || (v & 128u)) continue;
@@ -2614,12 +2630,21 @@ static unsigned instrument_of_page(unsigned page, const struct panel *panel)
 
 static unsigned picker_rows(const struct panel *panel)
 {
-#if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
-    return PICK_COUNT + (panel->layer_available != 0);
-#else
     (void)panel;
+#if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
+    return PICK_COUNT + 1u; /* Keep the Elite's missing-kit explanation visible. */
+#else
     return PICK_COUNT;
 #endif
+}
+
+static unsigned picker_available(const struct panel *panel, unsigned pick)
+{
+    if (pick >= picker_rows(panel)) return 0;
+#if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
+    if (pick == PICK_COUNT) return panel->layer_available != 0;
+#endif
+    return 1;
 }
 
 static unsigned picker_current(const struct panel *panel)
@@ -2633,7 +2658,7 @@ static unsigned picker_current(const struct panel *panel)
 
 static void pick_instrument(struct panel *panel, unsigned pick, uint32_t frames)
 {
-    if (pick >= picker_rows(panel)) return;
+    if (!picker_available(panel, pick)) return;
 #if ELITE_DRUM_PARTS == 1 && defined(ELITE_PERCUSSION_727)
     if (pick == PICK_COUNT) {
         open_rhythms(panel, RHYTHM_LAYER); /* pad 5: the 727 page */

@@ -508,8 +508,19 @@ static void view_conductor(uint16_t *pixels, const struct panel *panel, unsigned
     view_rect(pixels, 0, y, VIEW_W, 35, VIEW_RGB(38, 33, 29));
     view_rect(pixels, 0, y, 6, 35, panel->layer_available && layer_on(panel) ? CORAL : EDGE);
     view_picnic(pixels, 11, y + 1, "727", &picnic_M, ink);
-    view_small(pixels, 57, y + 4, panel->layer_available ? layer_name(panel) : "KIT UNAVAILABLE", CHROME_CREAM);
-    if (panel->layer_available) view_small(pixels, 57, y + 20, "K4 RHYTHM", DIM);
+    /* Keep the selected rhythm's identity when muted; its state has its own line. */
+    const char *rhythm = panel->band_layer ? layer_rhythm_names[panel->band_layer - 1u] :
+                         panel->drums_b.enabled ? "CUSTOM" : "OFF";
+    view_small(pixels, 57, y + 4, panel->layer_available ? rhythm : "KIT UNAVAILABLE", CHROME_CREAM);
+    if (panel->layer_available) {
+        const char *state = !panel->drums_b.enabled ? "OFF" :
+                            panel->drums_b.cue != panel->drums_b_applied ?
+                            (conductor_clock_lost(panel) ? "CLOCK LOST" : conductor_running(panel) ? "NEXT BAR" : "LOADING") :
+                            panel->drums_b.muted ? "MUTED" :
+                            conductor_running(panel) ? "PLAYING" : "READY";
+        int x = view_small(pixels, 57, y + 20, state, CORAL) + 8;
+        view_small(pixels, x, y + 20, "K4 RHYTHM", DIM);
+    }
 #endif
     if (hot && (hot <= BAND_LANES || hot > 4)) {
         /* The knob being turned, named in full with its value. */

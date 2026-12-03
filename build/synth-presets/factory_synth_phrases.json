@@ -21,7 +21,7 @@
       "sha256": "a38289957fe02b6c09f22c18295588b426192a07d293d8d26af73ec8fd3a0bc0"
     }
   },
-  "include_sha256": "5cfd1e123c033c68473684825fe90beb2a2922654b499c898c2f3758efcb1cd1",
+  "include_sha256": "338d23a359df12601c9711158477a9ced3a5fed0a2d03a2e1446fbde6606dd48",
   "entries": {
     "dillo": [
       {
@@ -146077,5 +146077,7 @@
       "length": 64,
       "reason": "empty"
     }
-  ]
+  ],
+  "uncompressed_include_sha256": "5cfd1e123c033c68473684825fe90beb2a2922654b499c898c2f3758efcb1cd1",
+  "storage_transform": "tools/compact_factory.py: factory lead steps 100 -> 16; musical data unchanged"
 }

@@ -1,13 +1,9 @@
-# BB–37 Telegram 101 · Build 856
+# Build 860 changes
 
-Telegram 101 opens when you power on the keyboard. Tap BT on a playing page, then tap top-row pad 1 for Telegram, 2 for Dillo, 3 for 808 or 4 for Band. On Elite with its percussion kit loaded, pad 5 opens the 727. The active parts light up in the picker.
+Build 860 advances the released 856 with navigation, MIDI-output and editor refinements. Telegram still opens at boot. From a playing page or PATCH library shelf, BT opens a visible instrument picker; the Elite 727 has its own entry when its kit is loaded. Band shows 727 OFF, queued and active states, and the playing display gives steadier Telegram feedback and clearer temporary motion status. The read-only companion view can show the same musical state on a larger screen.
 
-The Telegram Home display keeps the patch and bank visible as you play. The pitch readout has its own space above the knobs.
+The 858 foundation reconciled shared firmware behavior. The 859 follow-up, carried into 860, repairs outgoing MIDI ownership under full USB/TRS queues: Band Program Change retries after admission, note on/off retains ownership until the active route accepts it, and a route change waits for All Notes Off acceptance. A TRS-only route is not held up by USB queue capacity. These are source and host-test findings; physical TRS delivery remains an open check.
 
-On Elite, the Band page gives the 727 its own fourth row. Turn K4 clockwise from OFF to select HANAN WHITE. During playback the percussion enters on the next downbeat. Selecting the next rhythm lets the current one finish the bar. Turn back past the first rhythm to mute immediately.
+Elite includes 727 and LATIN sample layers. Pro and MKE-P37 retain Telegram, Dillo, synthesized 808 and Band without those sample banks. See `QUALIFICATION.md` for model-specific evidence and `THIRD_PARTY.txt` for sample credits.
 
-Elite includes the 727 and LATIN percussion banks. SMK-37 Pro and MKE-P37 include Telegram, Dillo, the synthesized 808 and Band.
-
-[Player guide](GUIDE.md) · [Support](https://github.com/TexasRADIO/smk37-elite-firmware/issues)
-
-[Qualification results](QUALIFICATION.md)
+Build 860 corrects Elite 727 OFF state: turning K4 back to OFF immediately disables the percussion lane, clears its mute and roll state, and publishes OFF to the screen and companion status even when an earlier rhythm cue was pending. This source-level regression passed host navigation and editor tests; physical verification is pending.

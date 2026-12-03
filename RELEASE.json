@@ -1,22 +1,95 @@
 {
   "name": "BB-37-Telegram-101",
-  "build": 856,
-  "firmware_source_commit": "a7959b7ad8ee9764a809b54c19dd0a7147f57c0e",
+  "build": 860,
+  "status": "submission-prepared-off-readback-pending",
+  "firmware_source_commit": "d823135afad417d6483a1a27726f32069bbd0e16",
   "models": {
     "SMK-37 Elite": {
-      "product": "SMK-37 Elite_3737856",
-      "sha256": "04d7b3f857ab4324f46eded5ad9de6d1cdca2a265f841a86d8c34d8941594c19",
-      "file": "Firmware/BB-37-Elite-856.fwsc"
+      "product": "SMK-37 Elite_3737860",
+      "sha256": "1009d07f51170cbd56075aa26e8ea0c7cd9f5594c89698ae1dadbb5612b85712",
+      "file": "Firmware/BB-37-Elite-860.fwsc",
+      "regions": {
+        "app_slot": [
+          541048,
+          573440
+        ],
+        "ramtext": [
+          22752,
+          24576
+        ],
+        "ram": [
+          85748,
+          98304
+        ],
+        "pool": [
+          335084,
+          344064
+        ],
+        "noinit": [
+          96,
+          15664
+        ],
+        "foreground_stack": 24320,
+        "interrupt_stack": 7936
+      }
     },
     "SMK-37 Pro": {
-      "product": "SMK-37 Pro_3737856",
-      "sha256": "ed23c3323de5d903728b8ae38140fcbac2d5a1f9f44ad1af2feb5081940a585a",
-      "file": "Firmware/BB-37-Pro-856.fwsc"
+      "product": "SMK-37 Pro_3737860",
+      "sha256": "5c8f45b1adde5c2617b37b82cae3b77132f19ee17f7a24675ffe8954f0902350",
+      "file": "Firmware/BB-37-Pro-860.fwsc",
+      "regions": {
+        "app_slot": [
+          528148,
+          573440
+        ],
+        "ramtext": [
+          22652,
+          24576
+        ],
+        "ram": [
+          81620,
+          98304
+        ],
+        "pool": [
+          319184,
+          344064
+        ],
+        "noinit": [
+          96,
+          15664
+        ],
+        "foreground_stack": 24320,
+        "interrupt_stack": 7936
+      }
     },
     "MKE-P37": {
-      "product": "MKE-P37_3737856",
-      "sha256": "4ab0762e82592d08cae77a11f34020889851c81a4f2478758dc764e832677315",
-      "file": "Firmware/BB-37-MKE-P37-856.fwsc"
+      "product": "MKE-P37_3737860",
+      "sha256": "af757a80085752ffc7735ac5f954aa13735935f938abcc5d65c0846d1dc04e87",
+      "file": "Firmware/BB-37-MKE-P37-860.fwsc",
+      "regions": {
+        "app_slot": [
+          528084,
+          573440
+        ],
+        "ramtext": [
+          22652,
+          24576
+        ],
+        "ram": [
+          81620,
+          98304
+        ],
+        "pool": [
+          319184,
+          344064
+        ],
+        "noinit": [
+          96,
+          15664
+        ],
+        "foreground_stack": 24320,
+        "interrupt_stack": 7936
+      }
     }
   },
   "qualification": "QUALIFICATION.md"
