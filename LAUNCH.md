@@ -6,4 +6,4 @@ The 858 foundation reconciled shared firmware behavior. The 859 follow-up, carri
 
 Elite includes 727 and LATIN sample layers. Pro and MKE-P37 retain Telegram, Dillo, synthesized 808 and Band without those sample banks. See `QUALIFICATION.md` for model-specific evidence and `THIRD_PARTY.txt` for sample credits.
 
-Build 860 corrects Elite 727 OFF state: turning K4 back to OFF immediately disables the percussion lane, clears its mute and roll state, and publishes OFF to the screen and companion status even when an earlier rhythm cue was pending. This source-level regression passed host navigation and editor tests; physical verification is pending.
+Build 860 corrects Elite 727 OFF state: turning K4 back to OFF immediately disables the percussion lane, clears its mute and roll state, and publishes OFF to the screen and companion status even when an earlier rhythm cue was pending. This source-level regression passed host navigation and editor tests. The Elite reported semantic Off on Telegram after boot; a direct human K4 OFF wording readback was not performed at Joe’s direction.

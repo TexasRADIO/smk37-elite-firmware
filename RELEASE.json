@@ -1,7 +1,7 @@
 {
   "name": "BB-37-Telegram-101",
   "build": 860,
-  "status": "submission-prepared-off-readback-pending",
+  "status": "release-ready",
   "firmware_source_commit": "9e490bdaa8fa0144c5bc70ba7232160811dcecee",
   "models": {
     "SMK-37 Elite": {
