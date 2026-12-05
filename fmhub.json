@@ -1,6 +1,11 @@
 {
-  "what": "Telegram 101: a 101-style lead, Dillo acid bass, synthesized 808 drums, Band arrangements and one-bar knob-motion recording for SMK-37 Elite, Pro and MKE-P37. Elite also includes 727 and LATIN percussion. Build 859 adds direct BT instrument selection from playing pages and shelves, clearer Elite 727 state and steadier Telegram display. Build 860 corrects the Elite 727 OFF state.",
+  "what": "Telegram 101: a 101-style lead, Dillo acid bass, synthesized 808 drums, Band arrangements and knob-motion recording for SMK-37 Elite, Pro and MKE-P37. Elite adds 727 and LATIN percussion.",
   "author": "Big Beat Studio",
+  "devices": [
+    "m-vave-smk-37-pro",
+    "m-vave-smk-37-elite",
+    "m-vave-mke-p37"
+  ],
   "kinds": [
     "synth",
     "groove"
@@ -10,7 +15,7 @@
   "color": "#FF8A2A",
   "sounds": "own: Big Beat Studio TR-727 recordings (Elite 727 kit); licensed: Hanan Cumbia by Oficina de Sonido, CC BY-SA 3.0 (Elite LATIN kit). All other voices are synthesized.",
   "smk37": {
-    "what": "Telegram 101: a 101-style lead, Dillo acid bass, synthesized 808 drums, Band arrangements and one-bar knob-motion recording for SMK-37 Elite, Pro and MKE-P37. Elite also includes 727 and LATIN percussion. Build 859 adds direct BT instrument selection from playing pages and shelves, clearer Elite 727 state and steadier Telegram display. Build 860 corrects the Elite 727 OFF state.",
+    "what": "Telegram 101: a 101-style lead, Dillo acid bass, synthesized 808 drums, Band arrangements and knob-motion recording for SMK-37 Elite, Pro and MKE-P37. Elite adds 727 and LATIN percussion.",
     "image": "media/telegram-101-card.png",
     "install": "https://thebigbeat.app/elite/telegram-101/install/",
     "guide": "https://thebigbeat.app/elite/telegram-101/"
