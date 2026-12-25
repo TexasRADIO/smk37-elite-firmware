@@ -44,6 +44,8 @@ On a Telegram playing page, turn a sound knob until its card reads REC: RECORD A
 
 On Band, press PATCH to browse the Library shelves. On SONGS, select a song with K1 and tap a lit pad to cue a part. During playback all three parts change together on the next bar. SEQ PLAY starts and stops the groove. BT opens the instrument picker directly from a shelf. The Band screen shows which synth the keys play.
 
+To take back the last save in SOUNDS or PHRASES, press SEQ REC, then hold GLOBE and press <. The library returns to the save before it; the sound you are playing stays. Do the same again to bring the last save back.
+
 ## Percussion and backups
 
 All three models include the synthesized 808. On Elite, the installer also checks the 727 and LATIN kits. If it prepares a percussion backup, download it and keep it for that keyboard. Use the installer’s restore control before returning to factory firmware if you want to restore the original percussion area.

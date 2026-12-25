@@ -944,6 +944,7 @@ static void view_tel_library_stage(uint16_t *pixels, const struct panel *panel)
         (void)cx;
         view_rect(pixels, 8 + panel->name_cursor * 11, 106, 10, 3, CHROME_BLUE);
         view_small(pixels, 8, 118, "K1 LETTER   K2 CURSOR", DIM);
+        view_small(pixels, 8, 128, "GLOBE+<  UNDO SAVE", DIM);
         return;
     }
     const char *name = panel_sound_name(panel);
@@ -958,6 +959,8 @@ static void view_tel_library_stage(uint16_t *pixels, const struct panel *panel)
                          panel->library_status == LIB_EMPTY ? "EMPTY - KEPT CURRENT" :
                          panel->library_dirty || panel->library_status == LIB_SESSION ? "SESSION ONLY - NOT SAVED" :
                          panel->library_status == LIB_SAVED ? "SAVED" :
+                         panel->library_status == LIB_UNDONE ? "LAST SAVE UNDONE" :
+                         panel->library_status == LIB_NO_UNDO ? "NOTHING TO UNDO" :
                          panel->compare_active ? "COMPARING: LIVE" : NULL;
     if (panel->library_kind == LIB_PHRASES && panel->library_status == LIB_NORMAL &&
         panel->telegram_library == panel->library_slot + 1u) {
@@ -1310,6 +1313,7 @@ static void view_telegram(uint16_t *pixels, const struct panel *panel, unsigned 
                 view_text(pixels, 10, 183, panel->save_name, 1, LIME);
                 view_rect(pixels, 10 + panel->name_cursor * 8, 200, 7, 2, LIME);
                 view_text(pixels, 10, 204, "K1 LETTER  K2 CURSOR", 1, DIM);
+                view_text(pixels, 10, 216, "GLOBE+< UNDO SAVE", 1, DIM);
             } else {
                 const char *name = panel_sound_name(panel);
                 if (panel->library_kind != LIB_FACTORY && !panel->compare_active) {
@@ -1326,6 +1330,8 @@ static void view_telegram(uint16_t *pixels, const struct panel *panel, unsigned 
                                      panel->library_status == LIB_EMPTY ? "EMPTY - KEPT CURRENT" :
                                      panel->library_dirty || panel->library_status == LIB_SESSION ? "SESSION ONLY - NOT SAVED" :
                                      panel->library_status == LIB_SAVED ? "SAVED" :
+                                     panel->library_status == LIB_UNDONE ? "LAST SAVE UNDONE" :
+                                     panel->library_status == LIB_NO_UNDO ? "NOTHING TO UNDO" :
                                      panel->compare_active ? "COMPARING: LIVE" : NULL;
 #ifdef ELITE_DRUMS808
                 if (panel->library_kind == LIB_PHRASES && panel->library_status == LIB_NORMAL &&
