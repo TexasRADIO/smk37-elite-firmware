@@ -18,3 +18,10 @@ Monkey checks: TEST_SOURCE=tools/test_panel_monkey.c sh tools/test_navigation.sh
 Catalogue check: python3 tools/test_factory_catalogue.py
 Companion decoder: node tools/test_status.mjs
 Retained private regression fixtures: python3 tools/run_host_audit.py <fixture-source-directory>
+
+The browser player is this same source compiled to WebAssembly, with the page that plays it. It needs LLVM 18 or newer (clang, wasm-ld), Node and Binaryen (npm install binaryen, in the directory BINARYEN):
+
+python3 tools/build_browser.py --build-number 872 --binaryen "$BINARYEN" --out build/browser
+node tests/browser_player.mjs build/browser/player
+
+Add --preview for a build that is not released. The site serves build/browser/player as it is; its Content-Security-Policy must allow 'wasm-unsafe-eval' in script-src.
