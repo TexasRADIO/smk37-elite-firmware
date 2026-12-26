@@ -15,7 +15,7 @@
 #if BOARD_SMK37
 /* SMK-37: 0xEB6014, 1 MiB, read from a unit over the mask-ROM UBOOT. The driver uses only generic SPI NOR
  * commands (9F, 05/35, 06, 20, 02, 0B). */
-#define FL_JEDEC_OK(id) ((id) == 0xEB6014u || (id) == 0x856014u)
+#define FL_JEDEC_OK(id) ((id) == 0xEB6014u || (id) == 0x856014u || (id) == 0xB36014u)   /* + the UC25HQ80 in newer units */
 #else
 #define FL_JEDEC_OK(id) ((id) == 0x856014u)
 #endif
