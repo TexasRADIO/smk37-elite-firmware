@@ -1649,7 +1649,7 @@ static void main_loop(void)
 #ifdef ELITE_DRUMS808
             focus_motion = focus_animation_due(&next, shown.view_frames);
             /* The play page's waveform moves on its own: redraw only its plot when nothing covers it. */
-            scope_motion = next.page == PAGE_TONE && shown.page == PAGE_TONE && !conductor_running(&next) &&
+            scope_motion = next.page == PAGE_TONE && shown.page == PAGE_TONE && !next.main_notice && !conductor_running(&next) &&
                 !next.key_transpose_armed && !next.perform_view &&
                 !audio_fault && !safe_mode && !view_globe_map_visible(&next) &&
                 !(next.strip_knob && (uint32_t)(next.view_frames - next.strip_frame) < CONTROL_FOCUS_FRAMES);
@@ -1663,6 +1663,11 @@ static void main_loop(void)
                 (uint32_t)(shown.view_frames - shown.strip_frame) < CONTROL_FOCUS_FRAMES &&
                 (uint32_t)(next.view_frames - shown.strip_frame) >= CONTROL_FOCUS_FRAMES;
             unsigned panel_changed = display_panel_changed(&shown, &next);
+            /* The GLOBE map comes up with time alone: nothing in the panel changes when it does. */
+            static unsigned shown_globe_map;
+            unsigned globe_map = view_globe_map_visible(&next) != 0;
+            panel_changed |= globe_map != shown_globe_map;
+            shown_globe_map = globe_map;
 #else
             unsigned panel_changed = memcmp(&next, &shown, sizeof next) != 0;
 #endif
