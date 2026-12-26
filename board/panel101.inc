@@ -4315,7 +4315,9 @@ static void read_controls_once(struct panel *panel, unsigned head)
     } else if (panel->page == PAGE_DRUM_PRESETS && library_active(panel) && !globe_held && (pressed & (1u << BTN_PARA))) {
         panel->rhythm_info = (uint8_t)((panel->rhythm_info + 1u) % JUKEBOX_VIEWS); /* INFO */
     } else if ((panel->page == PAGE_DRUMS || panel->page == PAGE_DRUM_PRESETS) && !globe_held && (pressed & (1u << BTN_PARA))) {
-        conductor_toggle_pattern(panel, drum_part(panel) ? MIX_808_B : MIX_808);
+        /* On the 727's own page PARA mutes the 727; with the layer off there is nothing to mute. */
+        unsigned layer = panel->page == PAGE_DRUM_PRESETS && panel->rhythm_source == RHYTHM_LAYER;
+        if (!layer || panel->band_layer) conductor_toggle_pattern(panel, layer || drum_part(panel) ? MIX_808_B : MIX_808);
     }
 #endif
 #ifdef ELITE_DRUMS808

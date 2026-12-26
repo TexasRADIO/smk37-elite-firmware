@@ -668,7 +668,6 @@ FOCUS_SMALL static int focus_lookup(const struct panel *panel, unsigned k, struc
     static const char *const clocks[] = {"INTERNAL", "USB MIDI"};
     static const char *const pedals[] = {"OFF", "PULLS LOW", "PULLS HIGH"};
     static const char *const profiles[] = {"1", "2", "3", "4", "5", "6", "7", "8"};
-    static const char *const keys_focus[] = {"TEL", "DILLO"};
     const tg_controls *sound = &panel->sound;
     const tg_patch *patch = &sound->patch;
     unsigned page = panel->page;
@@ -676,11 +675,9 @@ FOCUS_SMALL static int focus_lookup(const struct panel *panel, unsigned k, struc
 #define TILES(name, set, n, sel) do { c->picture = PIC_TILES; c->label = name; c->tile_label = set; \
     c->tiles = n; c->selected = sel; c->value = -1; } while (0)
 
+    if (telegram_home_knob(panel, k)) return 0; /* K7 SOUND, K8 BANK: the browse card names what is coming */
     if (page == PAGE_CONDUCTOR && !panel->drums_repeat) {
-        if (panel->conductor_seq_pending || panel->draft_view) return 0;
-        if (k == 6 && sound->clock.source != TG_CLOCK_USB) return focus_telegram(sound, CTRL_TEMPO, c);
-        if (k == 7) { TILES("KEYS", keys_focus, 2, panel->conductor_dillo_keys); c->note = "THE 37 KEYS PLAY THIS"; return 1; }
-        return 0;
+        return 0; /* levels, 727, tempo, cutoffs and MAIN: in place */
     }
     if (page == PAGE_DILLO_SOUND) {
         const bb_dillo_patch *tone = &panel->dillo_sound.tone;

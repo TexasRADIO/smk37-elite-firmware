@@ -1007,12 +1007,12 @@ static void view_telegram(uint16_t *pixels, const struct panel *panel, unsigned 
     const char *const *bank_name = tg_bank_names;
 #ifndef ELITE_DRUMS808
     static const char *const shape_name[] = {"SOURCE MIXER", "VCF", "ENVELOPE", "MODULATOR"};
-#endif
     static const char *const arp_name[] = {"ARP OFF", "ARP UP", "ARP DOWN", "ARP EXCL",
         "ARP INCL", "ARP RANDOM", "ARP ORDER", "ARP REPEAT"};
+#endif
     const tg_controls *sound = &panel->sound;
 #ifdef ELITE_DRUMS808
-    if (panel->repeat_edit || panel->page == PAGE_ARP) {
+    if (panel->repeat_edit || panel->page == PAGE_ARP || panel->arp_focus) { /* or ARP held with a key */
         view_rect(pixels, 0, 18, VIEW_W, 166, TEL_STAGE);
         view_tel_rhythm_stage(pixels, panel, rate_name, note);
         return;
@@ -1041,6 +1041,7 @@ static void view_telegram(uint16_t *pixels, const struct panel *panel, unsigned 
         return;
     }
 #endif
+#ifndef ELITE_DRUMS808
     if (panel->arp_focus) {
         view_title(pixels, 10, 55, "ARPEGGIATOR", INK);
         view_text(pixels, 10, 99, arp_name[sound->arp], 2, LIME);
@@ -1061,7 +1062,6 @@ static void view_telegram(uint16_t *pixels, const struct panel *panel, unsigned 
         }
         return;
     }
-#ifndef ELITE_DRUMS808
     if (panel->focus_control) {
         view_control_focus(pixels, panel);
         return;
