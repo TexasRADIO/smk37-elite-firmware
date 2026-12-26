@@ -1,10 +1,10 @@
 import {readAsset} from "./assets.mjs";
-const pins = {"SMK-37 Elite":{"product":"SMK-37 Elite_3737860","sha256":"1009d07f51170cbd56075aa26e8ea0c7cd9f5594c89698ae1dadbb5612b85712","file":"Firmware/BB-37-Elite-860.fwsc"},"SMK-37 Pro":{"product":"SMK-37 Pro_3737860","sha256":"5c8f45b1adde5c2617b37b82cae3b77132f19ee17f7a24675ffe8954f0902350","file":"Firmware/BB-37-Pro-860.fwsc"},"MKE-P37":{"product":"MKE-P37_3737860","sha256":"af757a80085752ffc7735ac5f954aa13735935f938abcc5d65c0846d1dc04e87","file":"Firmware/BB-37-MKE-P37-860.fwsc"}};
+const pins = {"SMK-37 Elite":{"product":"SMK-37 Elite_3737872","sha256":"8db3af53656a559d4c41552819d107204d94d5fe2ed08c4bf64a8745bedd557a","file":"Firmware/BB-37-Elite-872.fwsc"},"SMK-37 Pro":{"product":"SMK-37 Pro_3737872","sha256":"d202beb04ff1c26bc8ff801b4a520e6e09be82e2f425f705461d504c9c0789f8","file":"Firmware/BB-37-Pro-872.fwsc"},"MKE-P37":{"product":"MKE-P37_3737872","sha256":"aacf22531b9f2798fecba01315af37d75dd79698473d717f144dea3a9518adb6","file":"Firmware/BB-37-MKE-P37-872.fwsc"}};
 import {loadBank,verifyEliteApplication,sha256 as digest} from "./pool.mjs";
 
 const MODELS=Object.freeze({
   "SMK-37 Pro":"/elite/firmware/bb37-pro.fwsc",
-  "SMK-37 Elite":"/elite/content/BB-37-Elite-Build-860.fwsc",
+  "SMK-37 Elite":"/elite/content/BB-37-Elite-Build-872.fwsc",
   "MKE-P37":"/elite/firmware/bb37-mke-p37.fwsc",
 });
 
