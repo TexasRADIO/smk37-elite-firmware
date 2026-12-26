@@ -1,4 +1,4 @@
-# BB–37 Telegram 101 · Build 872
+# BB–37 Telegram 101 · Build 874
 
 Free firmware for M-VAVE SMK-37 Elite, SMK-37 Pro and MKE-P37. Telegram 101, Dillo 303, synthesized 808 and Band play together. Elite adds the sampled 727 and LATIN percussion layers; Pro and MKE-P37 do not contain these samples.
 
@@ -6,4 +6,4 @@ Extract the release ZIP. Open `Install.html` in desktop Chrome or Edge, connect 
 
 The unit normally opens Telegram 101. Tap BT and a top-row pad to switch: 1 Telegram, 2 Dillo, 3 808, 4 Band, 5 Elite 727 when its kit is loaded. The Elite Band page shows 727 as a fourth row. See `GUIDE.md` for the full controls.
 
-[Download Build 872](https://github.com/TexasRADIO/smk37-elite-firmware/releases/tag/build-872). See `LAUNCH.md` for changes; `QUALIFICATION.md` for what was checked, and what was not; `BUILDING.txt` for source build instructions; and `THIRD_PARTY.txt` for credits.
+[Download Build 874](https://github.com/TexasRADIO/smk37-elite-firmware/releases/tag/build-874). See `LAUNCH.md` for changes; `QUALIFICATION.md` for what was checked, and what was not; `BUILDING.txt` for source build instructions; and `THIRD_PARTY.txt` for credits.

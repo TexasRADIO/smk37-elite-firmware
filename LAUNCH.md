@@ -1,4 +1,10 @@
-# Build 872 changes
+# Build 874 changes
+
+**Newer keyboards**
+
+- Works with the newer flash chip (UC25HQ80) reported in SMK-37s sold since late 2026. On those keyboards Build 872 plays, but shows STORAGE UNAVAILABLE instead of saving, and refuses the next normal update. If your keyboard saves sounds, it has an earlier chip, and nothing changes from 872.
+
+The rest came with Build 872.
 
 **Saving**
 
