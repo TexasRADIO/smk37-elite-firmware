@@ -1,10 +1,10 @@
 # BB–37 Telegram 101
 
-Build 860 · Player guide
+Build 872 · Player guide
 
 Telegram 101 puts a 101 lead, Dillo acid bass and an 808 drum machine on the M-VAVE SMK-37 Elite, SMK-37 Pro and MKE-P37.
 
-[Install BB–37 Telegram 101](https://thebigbeat.app/elite/telegram-101/install/) · [Download Build 860](https://github.com/TexasRADIO/smk37-elite-firmware/releases/tag/build-860) · [Support](https://github.com/TexasRADIO/smk37-elite-firmware/issues) · [Return to M-VAVE firmware](https://thebigbeat.app/elite/install/#return)
+[Install BB–37 Telegram 101](https://thebigbeat.app/elite/telegram-101/install/) · [Download Build 872](https://github.com/TexasRADIO/smk37-elite-firmware/releases/tag/build-872) · [Support](https://github.com/TexasRADIO/smk37-elite-firmware/issues) · [Return to M-VAVE firmware](https://thebigbeat.app/elite/install/#return)
 
 ## Install by USB
 
@@ -43,6 +43,8 @@ On a Telegram playing page, turn a sound knob until its card reads REC: RECORD A
 ## Play the Band
 
 On Band, press PATCH to browse the Library shelves. On SONGS, select a song with K1 and tap a lit pad to cue a part. During playback all three parts change together on the next bar. SEQ PLAY starts and stops the groove. BT opens the instrument picker directly from a shelf. The Band screen shows which synth the keys play.
+
+To take back the last save in SOUNDS or PHRASES, press SEQ REC, then hold GLOBE and press <. The library returns to the save before it; the sound you are playing stays. Do the same again to bring the last save back.
 
 ## Percussion and backups
 

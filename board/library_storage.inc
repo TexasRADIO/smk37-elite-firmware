@@ -170,6 +170,60 @@ static unsigned library_startup_differs(const struct panel *panel)
 }
 #endif
 
+/* Audio is paused. The sounds, phrases, layouts and band setups of the save before come back to storage. What is
+ * being played stays, as it does after a failed save: a band setup taken back is still on the panel, unsaved. */
+static void library_undo(struct panel *panel)
+{
+#ifdef ELITE_DRUMS808
+    unsigned size = sizeof conductor_verified;
+    memset(conductor_verified, 0, sizeof conductor_verified);
+    uint8_t *tail = conductor_verified;
+#else
+    uint8_t none[1], *tail = none;
+    unsigned size = sizeof none;
+#endif
+    library_write_open = 1;
+    int rc = tg_store_undo(&library_io, &library_verified, tail, &size, library_scratch);
+    library_write_open = 0;
+    /* What storage holds now decides, whichever way the write ended. */
+    int readback = tg_store_load(&library_io, &library_verified, library_scratch);
+    unsigned whole = !readback;
+#ifdef ELITE_DRUMS808
+    if (whole) {
+        size = 0;
+        memset(conductor_verified, 0, sizeof conductor_verified);
+        int stored = tg_store_loaded_tail(library_scratch, conductor_verified, sizeof conductor_verified, &size);
+        whole = stored == TG_STORE_OK || stored == TG_STORE_EMPTY;
+        if (stored == TG_STORE_OK) {
+            conductor_verified_size = size;
+            library_remember_conductor(conductor_verified, size);
+        }
+        if (whole && !rc) {
+            unsigned present = stored == TG_STORE_OK;
+            if (present != conductor_snapshot_present ||
+                (present && (size != conductor_snapshot_size || memcmp(conductor_snapshot, conductor_verified, size))))
+                panel->conductor_dirty = 1;
+            conductor_snapshot_present = conductor_committed_present = present;
+            if (present) {
+                memcpy(conductor_snapshot, conductor_verified, sizeof conductor_snapshot);
+                conductor_snapshot_size = size;
+            } else conductor_committed_verified = 0;
+        }
+    }
+#endif
+    if (whole && !rc) {
+        user_library = library_verified;
+        if (panel->user_sound && !(user_library.patches_present[panel->user_slot / 8u] >> panel->user_slot % 8u & 1u))
+            panel->user_sound = 0;
+        panel->compare_available = panel->compare_active = 0;
+        library_last_result = TG_STORE_OK;
+        panel->library_status = LIB_UNDONE;
+    } else {
+        if (!whole) library_last_result = readback ? readback : TG_STORE_INVALID;
+        panel->library_status = whole && rc != TG_STORE_IO ? LIB_NO_UNDO : LIB_FAILED;
+    }
+}
+
 static void library_service(struct panel *panel)
 {
 #ifdef ELITE_DRUMS808
@@ -198,6 +252,13 @@ static void library_service(struct panel *panel)
      * audio. A key arriving after the panel snapshot must postpone the save. */
     if (!library_pause_audio()) {
         panel->library_status = LIB_WAIT_QUIET;
+        return;
+    }
+    if (panel->store_request == STORE_UNDO) {
+        if (flash_chip_ok()) library_undo(panel);
+        else panel->library_status = LIB_UNAVAILABLE;
+        panel->store_request = 0;
+        audio_restart();
         return;
     }
     int rc = tg_store_can_save(&library_io, library_scratch);
